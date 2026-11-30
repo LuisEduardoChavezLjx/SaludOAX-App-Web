@@ -4,6 +4,7 @@ export function SidebarAdmin() {
   const enlaces = [
     { to: '/admin/usuarios', label: 'Usuarios' },
     { to: '/admin/medicos', label: 'Médicos' },
+    { to: '/admin/reglas', label: 'Reglas de triage' },
   ];
 
   return (
