@@ -10,6 +10,7 @@ import AgendarCita from './pages/AgendarCita'
 import MiEspera from './pages/MiEspera'
 import AdminUsuarios from './paginas/AdminUsuarios'
 import AdminMedicos from './paginas/AdminMedicos'
+import AdminReglas from './paginas/AdminReglas'
 import AgendaMedico from './pages/AgendaMedico'
 import SalaEspera from './pages/SalaEspera'
 
@@ -56,6 +57,7 @@ export default function App() {
 
           <Route path="/admin/usuarios" element={<PrivateRoute allowedRoles={['ADMIN']}><AdminUsuarios /></PrivateRoute>} />
           <Route path="/admin/medicos" element={<PrivateRoute allowedRoles={['ADMIN']}><AdminMedicos /></PrivateRoute>} />
+          <Route path="/admin/reglas" element={<PrivateRoute allowedRoles={['ADMIN']}><AdminReglas /></PrivateRoute>} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

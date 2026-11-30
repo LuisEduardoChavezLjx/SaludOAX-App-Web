@@ -30,6 +30,12 @@ public class GlobalExceptionHandler {
                 HttpStatus.UNPROCESSABLE_ENTITY, "Error de validacion", errores));
     }
 
+    @ExceptionHandler(ReglasInvalidasException.class)
+    public ResponseEntity<Map<String, Object>> handleReglasInvalidas(ReglasInvalidasException ex) {
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(baseError(
+                HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage(), ex.getErrores()));
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(baseError(
