@@ -1,0 +1,24 @@
+meta {
+  name: Obtener Reglas Activas
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/admin/reglas
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenAdmin}}
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("devuelve el codigo fuente de las reglas", function() {
+    expect(res.body.fuente).to.contain("SINO GRAVEDAD");
+  });
+}

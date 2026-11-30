@@ -1,0 +1,22 @@
+meta {
+  name: Restaurar Reglas Por Defecto
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/admin/reglas/restaurar
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenAdmin}}
+}
+
+tests {
+  test("vuelven a quedar las reglas por defecto", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.body.fuente).to.contain("presion_sistolica >= 180");
+  });
+}

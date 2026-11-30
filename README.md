@@ -19,6 +19,7 @@ espera por triage clínico en lugar de por orden de llegada.
 |---|---|
 | Cruz Bautista Mauricio Raciel | Flujo B — Médicos, estimación IA y sala de espera |
 | Chavez Hernandez Luis Eduardo | Flujo A — Pacientes y agendamiento de citas |
+| Enríquez Rodríguez Alejandro Guillermo | Motor de reglas de triage (Lenguajes y Autómatas II) |
 
 ## Tecnologías utilizadas
 
@@ -26,7 +27,7 @@ espera por triage clínico en lugar de por orden de llegada.
 |---|---|
 | Backend | Spring Boot 3.3, Java 21, Maven |
 | Seguridad | Spring Security, JWT (access + blacklist por `jti`), BCrypt |
-| Base de datos | MySQL 8.0 con Flyway (migraciones versionadas V1–V11) |
+| Base de datos | MySQL 8.0 con Flyway (migraciones versionadas V1–V12) |
 | Frontend | React 18, Vite, JavaScript (JSX), Axios, React Router, Tailwind CSS |
 | IA | Groq (Llama 3.3 70B) vía `RestClient`, con fallback determinista |
 | Pruebas de API | Bruno (colección versionada en `backend/bruno/`) |
@@ -46,10 +47,11 @@ SaludOAX-App-Web/
 │           ├── application.properties.example
 │           ├── application-local.properties
 │           ├── application-prod.properties
-│           └── db/migration/     → Migraciones Flyway V1–V11
+│           └── db/migration/     → Migraciones Flyway V1–V12
 ├── frontend/                     → Aplicación React + Vite
 ├── db/backup.sql                 → Script de respaldo de la base de datos
 ├── docs/DTO_CONTRACT.md          → Contrato de DTOs entre backend y frontend
+├── docs/MOTOR_REGLAS.md          → Gramática, autómata y optimizaciones del motor de reglas
 ├── docker-compose.yml            → MySQL 8 para desarrollo local
 └── .env.example                  → Variables de entorno de docker-compose
 ```
@@ -89,7 +91,7 @@ cp src/main/resources/application.properties.example src/main/resources/applicat
 > con `Could not resolve placeholder 'jwt.expiration-ms'`: `application-local.properties` solo define
 > el datasource y el secreto JWT, mientras que el resto de las claves viven en el archivo base.
 
-Flyway crea el esquema automáticamente al arrancar (migraciones V1 a V11). En el primer arranque,
+Flyway crea el esquema automáticamente al arrancar (migraciones V1 a V12). En el primer arranque,
 `DataSeeder` carga los datos de prueba: 1 administrador, 10 pacientes, 5 médicos con sus 25 franjas
 de horario de atención, 6 especialidades y 10 citas.
 
@@ -245,12 +247,42 @@ devuelve el nivel de gravedad (`LEVE`, `MODERADA`, `URGENTE`) y la duración est
 
 El módulo tiene dos redes de seguridad:
 
-- **Validación clínica.** La respuesta de la IA se contrasta contra un cálculo determinista basado
-  en umbrales de presión arterial y edad de riesgo. Si la IA subestima la gravedad, su resultado se
-  descarta y se aplica el determinista.
+- **Validación clínica.** La respuesta de la IA se contrasta contra el cálculo sin IA (las reglas de
+  triage configurables, ver abajo). Si la IA subestima la gravedad, su resultado se descarta y se
+  aplica el de las reglas.
 - **Fallback.** Si la IA no responde dentro del presupuesto de 8 segundos, devuelve un error HTTP o
-  una respuesta no interpretable, la estimación se calcula por completo con el criterio determinista.
+  una respuesta no interpretable, la estimación se calcula por completo con las reglas de triage.
   El servicio nunca queda sin respuesta.
+
+### Motor de reglas de triage
+
+El cálculo sin IA ya no tiene los umbrales fijos en Java: el administrador los escribe en un
+lenguaje propio desde **Administración → Reglas de triage**.
+
+```
+SI presion_sistolica >= 180 O presion_diastolica >= 120 ENTONCES GRAVEDAD URGENTE
+SI edad >= 65 ENTONCES GRAVEDAD MODERADA
+SINO GRAVEDAD LEVE
+```
+
+Cada cambio pasa por análisis léxico (autómata finito determinista), análisis sintáctico
+descendente recursivo con AST, análisis semántico con tabla de símbolos y comprobación de tipos,
+generación de código intermedio para una máquina de pila, siete optimizaciones y una máquina
+virtual que calcula la gravedad. La pantalla muestra el resultado de cada fase y permite probar
+las reglas con un paciente de ejemplo.
+
+Las reglas por defecto equivalen exactamente al cálculo fijo anterior (verificado con pruebas
+automatizadas), y si el motor fallara se usa ese cálculo fijo como respaldo. Gramática, autómata,
+reglas semánticas y justificación de cada optimización:
+[`docs/MOTOR_REGLAS.md`](docs/MOTOR_REGLAS.md).
+
+| Método | Endpoint | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/admin/reglas` | ADMIN | Reglas activas |
+| POST | `/admin/reglas/compilar` | ADMIN | Ejecuta todas las fases del compilador sin guardar |
+| POST | `/admin/reglas/probar` | ADMIN | Compila y ejecuta con signos vitales de ejemplo |
+| PUT | `/admin/reglas` | ADMIN | Guarda y activa (422 si no compilan) |
+| POST | `/admin/reglas/restaurar` | ADMIN | Reactiva las reglas por defecto |
 
 La sala de espera se ordena por gravedad y, a igualdad de gravedad, por hora de llegada. La posición
 y el tiempo de espera acumulado se calculan en la base de datos con funciones de ventana
@@ -392,6 +424,7 @@ el entorno `Local`.
 
 Incluye el flujo de autenticación de los tres roles (el token JWT se guarda automáticamente en una
 variable y se reutiliza en las peticiones protegidas), las operaciones de médicos, citas, estimación
-y sala de espera, y una carpeta `Errores/` con casos de fallo deliberado: `400` recurso inválido,
+y sala de espera, el motor de reglas (`Reglas/`: compilación correcta, errores léxico, sintáctico
+y semántico, prueba en la máquina virtual), y una carpeta `Errores/` con casos de fallo deliberado: `400` recurso inválido,
 `401` credenciales incorrectas, `403` rol sin permiso, `404` ruta inexistente y `422` fallo de
 Bean Validation.

@@ -1,0 +1,35 @@
+meta {
+  name: Probar Reglas
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/admin/reglas/probar
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenAdmin}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "fuente": "SI presion_sistolica >= 180 ENTONCES GRAVEDAD URGENTE\nSI edad >= 65 ENTONCES GRAVEDAD MODERADA\nSINO GRAVEDAD LEVE",
+    "edad": 70,
+    "presionSistolica": 130,
+    "presionDiastolica": null,
+    "peso": null
+  }
+}
+
+tests {
+  test("la maquina virtual aplica la regla 2", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.body.ejecucion.gravedad).to.equal("MODERADA");
+    expect(res.body.ejecucion.regla).to.equal(2);
+    expect(res.body.ejecucion.traza.length).to.be.above(0);
+  });
+}
