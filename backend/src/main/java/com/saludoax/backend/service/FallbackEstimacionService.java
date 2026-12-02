@@ -8,8 +8,19 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.Period;
 
+/**
+ * Calculo de gravedad sin IA. Usa las reglas configurables del motor de reglas
+ * (ver MotorReglasService); si el motor falla por cualquier motivo, recurre al
+ * calculo fijo original para que la estimacion nunca se quede sin respuesta.
+ */
 @Service
 public class FallbackEstimacionService implements IAEstimacionService {
+
+    private final MotorReglasService motorReglasService;
+
+    public FallbackEstimacionService(MotorReglasService motorReglasService) {
+        this.motorReglasService = motorReglasService;
+    }
 
     private static final int EDAD_RIESGO = 65;
     private static final int SISTOLICA_CRISIS = 180;
@@ -31,6 +42,12 @@ public class FallbackEstimacionService implements IAEstimacionService {
 
 
     Gravedad calcularGravedad(Cita cita) {
+        return motorReglasService.calcularGravedad(cita)
+                .orElseGet(() -> calcularGravedadFija(cita));
+    }
+
+    /** Calculo original con umbrales fijos; queda como respaldo del motor de reglas. */
+    Gravedad calcularGravedadFija(Cita cita) {
         Integer sistolica = cita.getPresionSistolica();
         Integer diastolica = cita.getPresionDiastolica();
 

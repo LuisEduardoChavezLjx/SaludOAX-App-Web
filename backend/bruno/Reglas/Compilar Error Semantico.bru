@@ -1,0 +1,29 @@
+meta {
+  name: Compilar Error Semantico
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/admin/reglas/compilar
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenAdmin}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "fuente": "SI presion >= 180 ENTONCES GRAVEDAD URGENTE"
+  }
+}
+
+tests {
+  test("variable no declarada con sugerencia", function() {
+    expect(res.body.errores[0].fase).to.equal("SEMANTICO");
+    expect(res.body.errores[0].mensaje).to.contain("presion_sistolica");
+  });
+}

@@ -6,6 +6,7 @@ import { obtenerMiPerfil } from '../api/pacienteService'
 import Layout from '../components/Layout'
 import { useNavigate } from 'react-router-dom'
 import { CalendarPlus, Stethoscope, Calendar, AlertCircle, CheckCircle2, ArrowLeft } from 'lucide-react'
+import { fechaLocalISO } from '../utilidades/fechas'
 
 const DIAS_SEMANA = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO']
 const DURACION_SLOT_MIN = 30
@@ -13,7 +14,7 @@ const DURACION_SLOT_MIN = 30
 function generarSlots(horarios, diaSemana, fecha) {
   const delDia = horarios.filter((h) => h.diaSemana === diaSemana)
   const ahora = new Date()
-  const esHoy = fecha === ahora.toISOString().slice(0, 10)
+  const esHoy = fecha === fechaLocalISO(ahora)
   const slots = []
 
   for (const h of delDia) {
@@ -109,7 +110,9 @@ export default function AgendarCita() {
       setSuccess(true)
       setForm({ medicoId: '', fecha: '', hora: '' })
     } catch (err) {
-      setServerError(err.response?.data?.mensaje || 'No se pudo agendar la cita.')
+      const datos = err.response?.data
+      const porCampo = datos?.detalle ? Object.values(datos.detalle).join(' ') : ''
+      setServerError(porCampo || datos?.mensaje || 'No se pudo agendar la cita.')
     } finally {
       setSubmitting(false)
     }
@@ -133,7 +136,7 @@ export default function AgendarCita() {
             </div>
           )}
 
-          {serverError && !form.medicoId && !form.fecha && loading === false && (
+          {serverError && !loading && (
             <div className="mb-6 flex items-center gap-3 rounded-xl border border-urgente/30 bg-urgente/5 px-4 py-3 text-sm text-urgente">
               <AlertCircle className="w-5 h-5 shrink-0" />
               {serverError}
@@ -147,7 +150,7 @@ export default function AgendarCita() {
             </div>
           )}
 
-          {!loading && !serverError && (
+          {!loading && (
             <form onSubmit={handleSubmit} noValidate className="space-y-6">
               <div>
                 <label htmlFor="medicoId" className="label">Médico</label>
@@ -182,7 +185,7 @@ export default function AgendarCita() {
                     id="fecha"
                     name="fecha"
                     type="date"
-                    min={new Date().toISOString().slice(0, 10)}
+                    min={fechaLocalISO()}
                     value={form.fecha}
                     onChange={handleChange}
                     disabled={!form.medicoId}

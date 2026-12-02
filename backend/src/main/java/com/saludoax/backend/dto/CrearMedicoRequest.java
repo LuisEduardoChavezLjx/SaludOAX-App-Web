@@ -12,6 +12,9 @@ public class CrearMedicoRequest {
     @Email
     private String email;
 
+    @NotBlank(message = "La contraseña inicial es obligatoria")
+    @Pattern(regexp = "^(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}$",
+             message = "La contraseña debe tener al menos 8 caracteres, una mayúscula, un número y un carácter especial")
     private String password;
 
     @NotBlank(message = "La cédula es obligatoria")
@@ -23,20 +26,20 @@ public class CrearMedicoRequest {
     private List<Long> especialidades;
     private List<HorarioInputDTO> horarios;
 
-    public @NotBlank String getNombre() { return nombre; }
-    public void setNombre(@NotBlank String nombre) { this.nombre = nombre; }
+    public String getNombre() { return nombre; }
+    public void setNombre(String nombre) { this.nombre = nombre; }
 
-    public @NotBlank @Email String getEmail() { return email; }
-    public void setEmail(@NotBlank @Email String email) { this.email = email; }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
 
     public String getPassword() { return password; }
     public void setPassword(String password) { this.password = password; }
 
-    public @NotBlank String getCedula() { return cedula; }
-    public void setCedula(@NotBlank String cedula) { this.cedula = cedula; }
+    public String getCedula() { return cedula; }
+    public void setCedula(String cedula) { this.cedula = cedula; }
 
-    public @NotBlank String getConsultorio() { return consultorio; }
-    public void setConsultorio(@NotBlank String consultorio) { this.consultorio = consultorio; }
+    public String getConsultorio() { return consultorio; }
+    public void setConsultorio(String consultorio) { this.consultorio = consultorio; }
 
     public List<Long> getEspecialidades() { return especialidades; }
     public void setEspecialidades(List<Long> especialidades) { this.especialidades = especialidades; }

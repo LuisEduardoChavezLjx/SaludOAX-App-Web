@@ -1,0 +1,29 @@
+meta {
+  name: Guardar Reglas Invalidas
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{baseUrl}}/api/admin/reglas
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenAdmin}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "fuente": "SI edad >= ENTONCES GRAVEDAD LEVE"
+  }
+}
+
+tests {
+  test("no guarda reglas con errores", function() {
+    expect(res.getStatus()).to.equal(422);
+    expect(res.body.detalle[0].fase).to.equal("SINTACTICO");
+  });
+}

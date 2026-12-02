@@ -1,0 +1,29 @@
+meta {
+  name: Compilar Error Sintactico
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/admin/reglas/compilar
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenAdmin}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "fuente": "SI edad >= 65 GRAVEDAD MODERADA"
+  }
+}
+
+tests {
+  test("falta ENTONCES", function() {
+    expect(res.body.errores[0].fase).to.equal("SINTACTICO");
+    expect(res.body.errores[0].mensaje).to.contain("ENTONCES");
+  });
+}

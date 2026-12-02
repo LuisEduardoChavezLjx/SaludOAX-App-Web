@@ -15,16 +15,20 @@ public class EmailService {
     private static final Logger log = LoggerFactory.getLogger(EmailService.class);
 
     private final JavaMailSender mailSender;
+    private final String urlFrontend;
 
     @Value("${app.frontend-url}")
     private String frontendUrl;
 
     public EmailService(JavaMailSender mailSender) {
         this.mailSender = mailSender;
+        this.urlFrontend = urlFrontend.endsWith("/")
+                ? urlFrontend.substring(0, urlFrontend.length() - 1)
+                : urlFrontend;
     }
 
     public void enviarCorreoReset(String destinatario, String token) {
-        String enlace = frontendUrl + "/restablecer/" + token;
+        String enlace = urlFrontend + "/restablecer/" + token;
 
         try {
             MimeMessage mime = mailSender.createMimeMessage();
