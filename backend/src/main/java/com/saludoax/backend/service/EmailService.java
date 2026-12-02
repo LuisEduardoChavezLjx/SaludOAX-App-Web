@@ -3,6 +3,7 @@ package com.saludoax.backend.service;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -15,12 +16,15 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
 
+    @Value("${app.frontend-url}")
+    private String frontendUrl;
+
     public EmailService(JavaMailSender mailSender) {
         this.mailSender = mailSender;
     }
 
     public void enviarCorreoReset(String destinatario, String token) {
-        String enlace = "http://localhost:5173/restablecer/" + token;
+        String enlace = frontendUrl + "/restablecer/" + token;
 
         try {
             MimeMessage mime = mailSender.createMimeMessage();

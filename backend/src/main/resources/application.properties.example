@@ -21,6 +21,9 @@ app.ia.api-key=
 app.ia.api-url=https://api.groq.com/openai/v1/chat/completions
 app.ia.model=llama-3.3-70b-versatile
 
+# ========== FRONTEND ==========
+app.frontend-url=http://localhost:5173
+
 # ========== MAIL (SMTP Gmail) ==========
 # Crea un archivo application.properties (sin .example) con tus credenciales reales
 spring.mail.host=smtp.gmail.com
