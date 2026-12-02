@@ -17,8 +17,10 @@ public class EmailService {
     private final JavaMailSender mailSender;
     private final String urlFrontend;
 
-    public EmailService(JavaMailSender mailSender,
-                        @Value("${app.frontend-url:http://localhost:5173}") String urlFrontend) {
+    @Value("${app.frontend-url}")
+    private String frontendUrl;
+
+    public EmailService(JavaMailSender mailSender) {
         this.mailSender = mailSender;
         this.urlFrontend = urlFrontend.endsWith("/")
                 ? urlFrontend.substring(0, urlFrontend.length() - 1)
