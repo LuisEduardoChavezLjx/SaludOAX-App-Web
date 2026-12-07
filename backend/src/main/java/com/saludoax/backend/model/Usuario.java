@@ -2,6 +2,7 @@ package com.saludoax.backend.model;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 
 @Entity
 @Table(name = "usuarios")
@@ -21,7 +22,7 @@ public class Usuario {
     private String passwordHash;
 
     @Column(name = "password_changed_at", nullable = false)
-    private LocalDateTime passwordChangedAt = LocalDateTime.now();
+    private LocalDateTime passwordChangedAt = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "rol_id", nullable = false)
@@ -48,7 +49,9 @@ public class Usuario {
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
 
     public LocalDateTime getPasswordChangedAt() { return passwordChangedAt; }
-    public void setPasswordChangedAt(LocalDateTime passwordChangedAt) { this.passwordChangedAt = passwordChangedAt; }
+    public void setPasswordChangedAt(LocalDateTime passwordChangedAt) {
+        this.passwordChangedAt = passwordChangedAt == null ? null : passwordChangedAt.truncatedTo(ChronoUnit.SECONDS);
+    }
 
     public Rol getRol() { return rol; }
     public void setRol(Rol rol) { this.rol = rol; }

@@ -14,7 +14,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.Date;
 
 @Component
@@ -77,10 +79,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     }
 
     private boolean issuedAfterPasswordChange(String token, SaludoaxUserDetails detalles) {
-        Date iat = jwtUtil.extractIssuedAt(token);
-        if (iat == null || detalles.getPasswordChangedAt() == null) return true;
-        Date passwordChangedAt = Date.from(
-                detalles.getPasswordChangedAt().atZone(ZoneId.systemDefault()).toInstant());
-        return !iat.before(passwordChangedAt);
+        return emitidoDespuesDelCambio(jwtUtil.extractIssuedAt(token), detalles.getPasswordChangedAt(), ZoneId.systemDefault());
+    }
+
+    static boolean emitidoDespuesDelCambio(Date iat, LocalDateTime passwordChangedAt, ZoneId zona) {
+        if (iat == null || passwordChangedAt == null) return true;
+        Date cambio = Date.from(passwordChangedAt.truncatedTo(ChronoUnit.SECONDS).atZone(zona).toInstant());
+        return !iat.before(cambio);
     }
 }
