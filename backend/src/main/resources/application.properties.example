@@ -38,3 +38,7 @@ spring.mail.properties.mail.smtp.starttls.enable=true
 
 # Base del enlace que se manda en el correo de recuperacion
 app.frontend-url=http://localhost:5173
+
+# ========== REGLAS DE CITAS ==========
+app.zona-horaria=America/Mexico_City
+app.citas.minutos-anticipacion-minima=15

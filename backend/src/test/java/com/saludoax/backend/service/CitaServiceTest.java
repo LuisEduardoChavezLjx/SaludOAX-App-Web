@@ -21,7 +21,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 
+import java.time.Clock;
 import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -65,14 +67,13 @@ class CitaServiceTest {
         horarioRepository = mock(HorarioMedicoRepository.class);
         estimacionRepository = mock(EstimacionRepository.class);
         salaEsperaService = mock(SalaEsperaService.class);
-        servicio = new CitaService(citaRepository, pacienteRepository, medicoRepository,
-                mock(UsuarioRepository.class), horarioRepository, estimacionRepository, salaEsperaService);
+        servicio = servicioCon(DatosPrueba.RELOJ);
 
         medico = DatosPrueba.medico(1L, true, true);
         paciente = new Paciente();
         paciente.setId(5L);
         paciente.setNombre("Paciente cinco");
-        lunes = LocalDate.now().plusWeeks(1).with(TemporalAdjusters.next(DayOfWeek.MONDAY));
+        lunes = LocalDate.now(DatosPrueba.RELOJ).plusWeeks(1).with(TemporalAdjusters.next(DayOfWeek.MONDAY));
 
         HorarioMedico horario = new HorarioMedico();
         horario.setMedico(medico);
@@ -85,6 +86,26 @@ class CitaServiceTest {
         when(horarioRepository.findByMedicoIdAndDiaSemanaOrderByHoraInicioAsc(eq(1L), anyString())).thenReturn(List.of());
         when(horarioRepository.findByMedicoIdAndDiaSemanaOrderByHoraInicioAsc(1L, "LUNES")).thenReturn(List.of(horario));
         when(estimacionRepository.findByCitaId(any())).thenReturn(Optional.empty());
+    }
+
+    private CitaService servicioCon(Clock reloj) {
+        return new CitaService(citaRepository, pacienteRepository, medicoRepository,
+                mock(UsuarioRepository.class), horarioRepository, estimacionRepository, salaEsperaService,
+                reloj, 15);
+    }
+
+    private void agendaDeHoyPorLaTarde() {
+        HorarioMedico manana = new HorarioMedico();
+        manana.setMedico(medico);
+        manana.setDiaSemana("LUNES");
+        manana.setHoraInicio(LocalTime.of(8, 0));
+        manana.setHoraFin(LocalTime.of(14, 0));
+        HorarioMedico tarde = new HorarioMedico();
+        tarde.setMedico(medico);
+        tarde.setDiaSemana("LUNES");
+        tarde.setHoraInicio(LocalTime.of(16, 10));
+        tarde.setHoraFin(LocalTime.of(18, 10));
+        when(horarioRepository.findByMedicoIdAndDiaSemanaOrderByHoraInicioAsc(1L, "LUNES")).thenReturn(List.of(manana, tarde));
     }
 
     private CitaDTO solicitud(LocalDateTime fechaHora) {
@@ -287,5 +308,68 @@ class CitaServiceTest {
         servicio.cambiarEstado(20L, EstadoCita.CONFIRMADA, ADMIN);
 
         verify(salaEsperaService, never()).retirarTurnoEnEspera(any());
+    }
+
+    @ParameterizedTest(name = "a las 16:25 una cita a las {0} se rechaza")
+    @CsvSource({"16:30", "16:35", "16:39", "09:00"})
+    void rechazaCitasConMenosDeQuinceMinutosDeAnticipacion(String hora) {
+        agendaDeHoyPorLaTarde();
+        LocalDate hoy = LocalDate.now(DatosPrueba.RELOJ);
+
+        assertThatThrownBy(() -> servicio.crear(solicitud(hoy.atTime(LocalTime.parse(hora))), "p@correo.com"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Las citas deben agendarse con al menos 15 minutos de anticipación.");
+        verify(citaRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void aceptaCitaExactamenteQuinceMinutosDespues() {
+        agendaDeHoyPorLaTarde();
+        LocalDate hoy = LocalDate.now(DatosPrueba.RELOJ);
+
+        assertThat(servicio.crear(solicitud(hoy.atTime(16, 40)), "p@correo.com").getEstado()).isEqualTo("PENDIENTE");
+        verify(citaRepository).saveAndFlush(any(Cita.class));
+    }
+
+    @Test
+    void aceptaElSiguienteHorarioDespuesDelMinimo() {
+        agendaDeHoyPorLaTarde();
+
+        assertThat(servicio.crear(solicitud(LocalDate.now(DatosPrueba.RELOJ).atTime(17, 10)), "p@correo.com").getEstado())
+                .isEqualTo("PENDIENTE");
+    }
+
+    @Test
+    void rechazaFechaPasada() {
+        LocalDateTime ayer = LocalDate.now(DatosPrueba.RELOJ).minusDays(7).atTime(9, 0);
+
+        assertThatThrownBy(() -> servicio.crear(solicitud(ayer), "p@correo.com"))
+                .hasMessage("Las citas deben agendarse con al menos 15 minutos de anticipación.");
+    }
+
+    @Test
+    void conSegundosTranscurridosElMismoHorarioYaNoCumple() {
+        agendaDeHoyPorLaTarde();
+        CitaService conSegundos = servicioCon(Clock.fixed(Instant.parse("2030-01-07T22:25:30Z"), DatosPrueba.ZONA));
+
+        assertThatThrownBy(() -> conSegundos.crear(solicitud(LocalDate.now(DatosPrueba.RELOJ).atTime(16, 40)), "p@correo.com"))
+                .hasMessage("Las citas deben agendarse con al menos 15 minutos de anticipación.");
+    }
+
+    @Test
+    void disponibilidadDeHoyExcluyeHorariosSinAnticipacionSuficiente() {
+        agendaDeHoyPorLaTarde();
+
+        List<FranjaDisponibleDTO> franjas = servicio.disponibilidad(1L, LocalDate.now(DatosPrueba.RELOJ));
+
+        assertThat(franjas).extracting(FranjaDisponibleDTO::getHora).containsExactly("16:40", "17:10", "17:40");
+        assertThat(franjas).allMatch(FranjaDisponibleDTO::isDisponible);
+    }
+
+    @Test
+    void disponibilidadDeOtraFechaIncluyeTodosLosHorarios() {
+        agendaDeHoyPorLaTarde();
+
+        assertThat(servicio.disponibilidad(1L, lunes)).hasSize(12 + 4);
     }
 }

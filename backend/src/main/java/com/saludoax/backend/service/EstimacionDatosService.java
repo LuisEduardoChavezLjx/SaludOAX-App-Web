@@ -10,6 +10,7 @@ import com.saludoax.backend.repository.MedicoRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 
 @Service
@@ -19,13 +20,16 @@ public class EstimacionDatosService {
     private final EstimacionRepository estimacionRepository;
     private final MedicoRepository medicoRepository;
     private final SalaEsperaService salaEsperaService;
+    private final Clock reloj;
 
     public EstimacionDatosService(CitaRepository citaRepository, EstimacionRepository estimacionRepository,
-                                  MedicoRepository medicoRepository, SalaEsperaService salaEsperaService) {
+                                  MedicoRepository medicoRepository, SalaEsperaService salaEsperaService,
+                                  Clock reloj) {
         this.citaRepository = citaRepository;
         this.estimacionRepository = estimacionRepository;
         this.medicoRepository = medicoRepository;
         this.salaEsperaService = salaEsperaService;
+        this.reloj = reloj;
     }
 
     @Transactional(readOnly = true)
@@ -66,7 +70,7 @@ public class EstimacionDatosService {
         estimacion.setConfirmadaPorMedicoId(medicoRepository.findByUsuarioEmail(emailAutenticado)
                 .map(m -> m.getId())
                 .orElse(null));
-        estimacion.setConfirmadaEn(LocalDateTime.now());
+        estimacion.setConfirmadaEn(LocalDateTime.now(reloj));
         estimacionRepository.save(estimacion);
         return estimacion;
     }

@@ -36,7 +36,7 @@ class EstimacionDatosServiceTest {
         medicoRepository = mock(MedicoRepository.class);
         salaEsperaService = mock(SalaEsperaService.class);
         servicio = new EstimacionDatosService(mock(CitaRepository.class), estimacionRepository,
-                medicoRepository, salaEsperaService);
+                medicoRepository, salaEsperaService, DatosPrueba.RELOJ);
         cita = DatosPrueba.citaConVitales(150, 90, 40);
         existente = new Estimacion();
         existente.setCita(cita);

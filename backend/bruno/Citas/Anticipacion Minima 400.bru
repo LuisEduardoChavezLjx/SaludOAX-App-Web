@@ -1,0 +1,32 @@
+meta {
+  name: Anticipacion Minima 400
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/citas
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenPaciente}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "medicoId": 1,
+    "fechaHora": "2020-01-06T09:00:00"
+  }
+}
+
+tests {
+  test("status is 400", function() {
+    expect(res.getStatus()).to.equal(400);
+  });
+  test("mensaje de anticipacion minima", function() {
+    expect(res.body.mensaje).to.equal("Las citas deben agendarse con al menos 15 minutos de anticipación.");
+  });
+}

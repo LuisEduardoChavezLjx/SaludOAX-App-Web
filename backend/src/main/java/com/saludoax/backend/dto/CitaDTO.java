@@ -3,7 +3,6 @@ package com.saludoax.backend.dto;
 import com.saludoax.backend.dto.validacion.PesoValido;
 import com.saludoax.backend.dto.validacion.PresionDiastolicaValida;
 import com.saludoax.backend.dto.validacion.PresionSistolicaValida;
-import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -22,7 +21,6 @@ public class CitaDTO {
     private Long medicoId;
 
     @NotNull(message = "La fecha y hora son obligatorias")
-    @Future(message = "La fecha de la cita debe ser futura")
     private LocalDateTime fechaHora;
 
     private String estado;

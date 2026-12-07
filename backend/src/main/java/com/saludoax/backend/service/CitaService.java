@@ -16,6 +16,7 @@ import com.saludoax.backend.repository.HorarioMedicoRepository;
 import com.saludoax.backend.repository.MedicoRepository;
 import com.saludoax.backend.repository.PacienteRepository;
 import com.saludoax.backend.repository.UsuarioRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,6 +24,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -70,11 +72,14 @@ public class CitaService {
     private final HorarioMedicoRepository horarioMedicoRepository;
     private final EstimacionRepository estimacionRepository;
     private final SalaEsperaService salaEsperaService;
+    private final Clock reloj;
+    private final int minutosAnticipacionMinima;
 
     public CitaService(CitaRepository citaRepository, PacienteRepository pacienteRepository,
                        MedicoRepository medicoRepository, UsuarioRepository usuarioRepository,
                        HorarioMedicoRepository horarioMedicoRepository, EstimacionRepository estimacionRepository,
-                       SalaEsperaService salaEsperaService) {
+                       SalaEsperaService salaEsperaService, Clock reloj,
+                       @Value("${app.citas.minutos-anticipacion-minima:15}") int minutosAnticipacionMinima) {
         this.citaRepository = citaRepository;
         this.pacienteRepository = pacienteRepository;
         this.medicoRepository = medicoRepository;
@@ -82,6 +87,16 @@ public class CitaService {
         this.horarioMedicoRepository = horarioMedicoRepository;
         this.estimacionRepository = estimacionRepository;
         this.salaEsperaService = salaEsperaService;
+        this.reloj = reloj;
+        this.minutosAnticipacionMinima = minutosAnticipacionMinima;
+    }
+
+    public LocalDateTime primerHorarioPermitido() {
+        return LocalDateTime.now(reloj).plusMinutes(minutosAnticipacionMinima);
+    }
+
+    public boolean cumpleAnticipacionMinima(LocalDateTime fechaHora) {
+        return fechaHora != null && !fechaHora.isBefore(primerHorarioPermitido());
     }
 
     public static String diaSemana(LocalDate fecha) {
@@ -127,6 +142,10 @@ public class CitaService {
             throw new IllegalArgumentException("El medico no esta disponible");
         }
         LocalDateTime fechaHora = dto.getFechaHora();
+        if (fechaHora != null && !cumpleAnticipacionMinima(fechaHora)) {
+            throw new IllegalArgumentException(String.format(
+                    "Las citas deben agendarse con al menos %d minutos de anticipación.", minutosAnticipacionMinima));
+        }
         if (!dentroDeAgenda(medico.getId(), fechaHora)) {
             throw new IllegalArgumentException("Horario fuera de la agenda del medico");
         }
@@ -163,16 +182,15 @@ public class CitaService {
                 .stream()
                 .map(Cita::getFechaHora)
                 .collect(Collectors.toSet());
-        LocalDateTime ahora = LocalDateTime.now();
-
         List<FranjaDisponibleDTO> resultado = new ArrayList<>();
         for (HorarioMedico h : franjas) {
             LocalTime hora = h.getHoraInicio();
             while (!hora.plusMinutes(DURACION_FRANJA_MIN).isAfter(h.getHoraFin())
                     && hora.plusMinutes(DURACION_FRANJA_MIN).isAfter(hora)) {
                 LocalDateTime inicio = fecha.atTime(hora);
-                boolean libre = activo && inicio.isAfter(ahora) && !ocupadas.contains(inicio);
-                resultado.add(new FranjaDisponibleDTO(hora.toString(), libre));
+                if (cumpleAnticipacionMinima(inicio)) {
+                    resultado.add(new FranjaDisponibleDTO(hora.toString(), activo && !ocupadas.contains(inicio)));
+                }
                 hora = hora.plusMinutes(DURACION_FRANJA_MIN);
             }
         }
