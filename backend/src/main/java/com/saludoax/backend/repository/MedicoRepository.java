@@ -12,7 +12,13 @@ import java.util.Optional;
 public interface MedicoRepository extends JpaRepository<Medico, Long> {
     Optional<Medico> findByUsuarioId(Long usuarioId);
 
+    Optional<Medico> findByUsuarioEmail(String email);
+
     boolean existsByIdAndUsuarioEmail(Long id, String email);
+
+    boolean existsByCedula(String cedula);
+
+    boolean existsByCedulaAndIdNot(String cedula, Long id);
 
     @Query("SELECT m FROM Medico m WHERE " +
            "(:busqueda IS NULL OR m.nombre LIKE %:busqueda% OR m.cedula LIKE %:busqueda%) AND " +

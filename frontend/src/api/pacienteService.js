@@ -5,11 +5,6 @@ export async function crearPerfilPaciente(datos) {
   return data
 }
 
-export async function obtenerPaciente(id) {
-  const { data } = await axiosClient.get(`/pacientes/${id}`)
-  return data
-}
-
 export async function obtenerMiPerfil() {
   const { data } = await axiosClient.get('/pacientes/mi-perfil')
   return data

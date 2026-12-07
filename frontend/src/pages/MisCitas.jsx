@@ -47,8 +47,8 @@ export default function MisCitas() {
       await cambiarEstadoCita(citaACancelar.id, 'CANCELADA')
       setCitaACancelar(null)
       cargar(pagina)
-    } catch {
-      setError('No se pudo cancelar la cita.')
+    } catch (err) {
+      setError(err.response?.data?.mensaje || 'No se pudo cancelar la cita.')
     } finally {
       setCancelando(false)
     }
@@ -103,7 +103,7 @@ export default function MisCitas() {
       {data && data.contenido.length > 0 && (
         <div className="card p-0 divide-y divide-line overflow-hidden">
           {data.contenido.map((cita) => (
-            <div key={cita.id} className="flex items-center justify-between px-6 py-4 hover:bg-subtle/50 transition-colors duration-150">
+            <div key={cita.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-4 hover:bg-subtle/50 transition-colors duration-150">
               <div className="flex items-center gap-4">
                 <div className="w-10 h-10 rounded-xl bg-brand-50 flex items-center justify-center shrink-0">
                   <Calendar className="w-5 h-5 text-brand-700" />
@@ -131,7 +131,7 @@ export default function MisCitas() {
 
               <div className="flex items-center gap-3">
                 <EstadoCitaBadge estado={cita.estado} />
-                {cita.estado === 'PENDIENTE' && (
+                {(cita.estado === 'PENDIENTE' || cita.estado === 'CONFIRMADA') && (
                   <button
                     type="button"
                     onClick={() => setCitaACancelar(cita)}

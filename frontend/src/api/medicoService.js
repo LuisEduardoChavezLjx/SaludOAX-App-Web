@@ -10,25 +10,7 @@ export async function obtenerMiPerfil() {
   return data
 }
 
-export async function obtenerMedico(id) {
-  const { data } = await axiosClient.get(`/medicos/${id}`)
+export async function obtenerDisponibilidad(medicoId, fecha) {
+  const { data } = await axiosClient.get(`/medicos/${medicoId}/disponibilidad`, { params: { fecha } })
   return data
-}
-
-export async function crearMedico(datos) {
-  const { data } = await axiosClient.post('/admin/medicos', datos)
-  return data
-}
-
-export async function actualizarMedico(id, datos) {
-  const { data } = await axiosClient.put(`/admin/medicos/${id}`, datos)
-  return data
-}
-
-export async function desactivarMedico(id) {
-  await axiosClient.patch(`/admin/medicos/${id}/desactivar`)
-}
-
-export async function reactivarMedico(id) {
-  await axiosClient.patch(`/admin/medicos/${id}/reactivar`)
 }

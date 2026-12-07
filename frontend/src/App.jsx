@@ -8,10 +8,11 @@ import RegistroSalud from './pages/RegistroSalud'
 import MisCitas from './pages/MisCitas'
 import AgendarCita from './pages/AgendarCita'
 import MiEspera from './pages/MiEspera'
-import AdminUsuarios from './paginas/AdminUsuarios'
-import AdminMedicos from './paginas/AdminMedicos'
+import AdminUsuarios from './pages/AdminUsuarios'
+import AdminMedicos from './pages/AdminMedicos'
 import AgendaMedico from './pages/AgendaMedico'
 import SalaEspera from './pages/SalaEspera'
+import AvisoGlobal from './components/AvisoGlobal'
 
 function PrivateRoute({ children, allowedRoles }) {
   const { user } = useAuth()
@@ -38,6 +39,7 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <AvisoGlobal />
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
@@ -56,6 +58,8 @@ export default function App() {
 
           <Route path="/admin/usuarios" element={<PrivateRoute allowedRoles={['ADMIN']}><AdminUsuarios /></PrivateRoute>} />
           <Route path="/admin/medicos" element={<PrivateRoute allowedRoles={['ADMIN']}><AdminMedicos /></PrivateRoute>} />
+
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

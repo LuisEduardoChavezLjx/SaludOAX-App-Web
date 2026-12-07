@@ -19,3 +19,9 @@ frontend/.env
 
 # === Logs ===
 *.log
+
+# === Datos y configuracion local (no versionar) ===
+db/backup.sql
+db/respaldo_*.sql
+backend/src/main/resources/application-local.properties
+cambios_finales.patch

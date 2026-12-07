@@ -5,7 +5,7 @@ export async function estimarCita(citaId) {
     return data
 }
 
-export async function obtenerEstimacion(citaId) {
-    const { data } = await axiosClient.get(`/citas/${citaId}/estimacion`)
+export async function confirmarEstimacion(citaId, gravedad, tiempoEstimadoMin) {
+    const { data } = await axiosClient.put(`/citas/${citaId}/estimacion/confirmacion`, { gravedad, tiempoEstimadoMin })
     return data
 }

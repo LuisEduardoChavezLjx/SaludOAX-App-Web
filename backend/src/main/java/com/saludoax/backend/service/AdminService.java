@@ -1,6 +1,7 @@
 package com.saludoax.backend.service;
 
 import com.saludoax.backend.dto.*;
+import com.saludoax.backend.exception.ConflictoException;
 import com.saludoax.backend.model.*;
 import com.saludoax.backend.repository.*;
 import org.springframework.data.domain.Page;
@@ -50,6 +51,10 @@ public class AdminService {
 
         Rol rol = rolRepository.findByNombre(request.getRol())
                 .orElseThrow(() -> new IllegalArgumentException("Rol inválido: " + request.getRol()));
+        String cedula = normalizar(request.getCedula());
+        if ("MEDICO".equals(request.getRol())) {
+            validarCedulaLibre(cedula, null);
+        }
 
         Usuario usuario = new Usuario();
         usuario.setEmail(request.getEmail());
@@ -64,8 +69,8 @@ public class AdminService {
                 medico.setUsuario(usuario);
                 medico.setNombre(request.getNombre());
                 medico.setEspecialidad(ESPECIALIDAD_DEFAULT);
-                medico.setCedula(request.getCedula());
-                medico.setConsultorio(request.getConsultorio());
+                medico.setCedula(cedula);
+                medico.setConsultorio(normalizar(request.getConsultorio()));
                 medicoRepository.save(medico);
             }
             case "PACIENTE" -> {
@@ -92,6 +97,7 @@ public class AdminService {
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
         usuario.setActivo(false);
         usuarioRepository.save(usuario);
+        medicoRepository.findByUsuarioId(id).ifPresent(m -> m.setDisponible(false));
     }
 
     @Transactional
@@ -100,6 +106,7 @@ public class AdminService {
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
         usuario.setActivo(true);
         usuarioRepository.save(usuario);
+        medicoRepository.findByUsuarioId(id).ifPresent(m -> m.setDisponible(true));
     }
 
     @Transactional
@@ -135,7 +142,9 @@ public class AdminService {
         Medico medico = medicoRepository.findById(medicoId)
                 .orElseThrow(() -> new IllegalArgumentException("Médico no encontrado"));
         medico.getUsuario().setActivo(false);
+        medico.setDisponible(false);
         usuarioRepository.save(medico.getUsuario());
+        medicoRepository.save(medico);
     }
 
     @Transactional
@@ -143,7 +152,9 @@ public class AdminService {
         Medico medico = medicoRepository.findById(medicoId)
                 .orElseThrow(() -> new IllegalArgumentException("Médico no encontrado"));
         medico.getUsuario().setActivo(true);
+        medico.setDisponible(true);
         usuarioRepository.save(medico.getUsuario());
+        medicoRepository.save(medico);
     }
 
     @Transactional(readOnly = true)
@@ -158,6 +169,9 @@ public class AdminService {
             throw new IllegalArgumentException("Ya existe un usuario con ese email");
         }
 
+        String cedula = normalizar(request.getCedula());
+        validarCedulaLibre(cedula, null);
+
         Rol rolMedico = rolRepository.findByNombre("MEDICO")
                 .orElseThrow(() -> new IllegalStateException("El rol MEDICO no existe"));
 
@@ -171,7 +185,7 @@ public class AdminService {
         Medico medico = new Medico();
         medico.setUsuario(usuario);
         medico.setNombre(request.getNombre());
-        medico.setCedula(request.getCedula());
+        medico.setCedula(cedula);
         medico.setConsultorio(request.getConsultorio());
 
         List<Especialidad> especialidades = request.getEspecialidades() != null
@@ -181,14 +195,7 @@ public class AdminService {
         sincronizarEspecialidadPrincipal(medico, especialidades);
 
         if (request.getHorarios() != null) {
-            request.getHorarios().forEach(h -> {
-                HorarioMedico hm = new HorarioMedico();
-                hm.setMedico(medico);
-                hm.setDiaSemana(h.getDiaSemana());
-                hm.setHoraInicio(LocalTime.parse(h.getHoraInicio()));
-                hm.setHoraFin(LocalTime.parse(h.getHoraFin()));
-                medico.getHorarios().add(hm);
-            });
+            request.getHorarios().forEach(h -> medico.getHorarios().add(construirHorario(medico, h)));
         }
 
         medicoRepository.save(medico);
@@ -202,11 +209,22 @@ public class AdminService {
 
         Usuario usuario = medico.getUsuario();
 
+        if (request.getEmail() != null && !usuario.getEmail().equalsIgnoreCase(request.getEmail())) {
+            if (usuarioRepository.existsByEmail(request.getEmail())) {
+                throw new IllegalArgumentException("Ya existe un usuario con ese email");
+            }
+            usuario.setEmail(request.getEmail());
+        }
+        if (request.getCedula() != null) {
+            String cedula = normalizar(request.getCedula());
+            validarCedulaLibre(cedula, medico.getId());
+            medico.setCedula(cedula);
+        }
+
         if (request.getNombre() != null) {
             medico.setNombre(request.getNombre());
             usuario.setNombre(request.getNombre());
         }
-        if (request.getCedula() != null) medico.setCedula(request.getCedula());
         if (request.getConsultorio() != null) medico.setConsultorio(request.getConsultorio());
         if (request.getPassword() != null && !request.getPassword().isBlank()) {
             usuario.setPasswordHash(passwordEncoder.encode(request.getPassword()));
@@ -221,19 +239,40 @@ public class AdminService {
 
         if (request.getHorarios() != null) {
             medico.getHorarios().clear();
-            request.getHorarios().forEach(h -> {
-                HorarioMedico hm = new HorarioMedico();
-                hm.setMedico(medico);
-                hm.setDiaSemana(h.getDiaSemana());
-                hm.setHoraInicio(LocalTime.parse(h.getHoraInicio()));
-                hm.setHoraFin(LocalTime.parse(h.getHoraFin()));
-                medico.getHorarios().add(hm);
-            });
+            request.getHorarios().forEach(h -> medico.getHorarios().add(construirHorario(medico, h)));
         }
 
         usuarioRepository.save(usuario);
         medicoRepository.save(medico);
         return toMedicoAdminDTO(medico);
+    }
+
+    private HorarioMedico construirHorario(Medico medico, HorarioInputDTO h) {
+        LocalTime inicio = LocalTime.parse(h.getHoraInicio());
+        LocalTime fin = LocalTime.parse(h.getHoraFin());
+        if (!fin.isAfter(inicio)) {
+            throw new IllegalArgumentException("La hora de fin debe ser posterior a la hora de inicio");
+        }
+        HorarioMedico hm = new HorarioMedico();
+        hm.setMedico(medico);
+        hm.setDiaSemana(h.getDiaSemana());
+        hm.setHoraInicio(inicio);
+        hm.setHoraFin(fin);
+        return hm;
+    }
+
+    private void validarCedulaLibre(String cedula, Long medicoId) {
+        if (cedula == null) return;
+        boolean ocupada = medicoId == null
+                ? medicoRepository.existsByCedula(cedula)
+                : medicoRepository.existsByCedulaAndIdNot(cedula, medicoId);
+        if (ocupada) {
+            throw new ConflictoException("Ya existe un medico con esa cedula");
+        }
+    }
+
+    private String normalizar(String valor) {
+        return valor == null || valor.isBlank() ? null : valor.trim();
     }
 
     private void sincronizarEspecialidadPrincipal(Medico medico, List<Especialidad> especialidades) {

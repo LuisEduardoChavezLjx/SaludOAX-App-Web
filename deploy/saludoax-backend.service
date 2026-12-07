@@ -1,18 +1,25 @@
 [Unit]
-Description=SaludOAX Backend (Spring Boot)
-After=network.target docker.service
+Description=Backend de SaludOAX (Spring Boot)
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
 
 [Service]
 Type=simple
-User=raciel-azure
-WorkingDirectory=/home/raciel-azure/saludoax/app
-EnvironmentFile=/home/raciel-azure/saludoax/app/app.env
+User=saludoax
+Group=saludoax
+WorkingDirectory=/opt/saludoax/app
+EnvironmentFile=/opt/saludoax/app/app.env
 Environment=SPRING_PROFILES_ACTIVE=prod
 Environment=TZ=America/Mexico_City
-ExecStart=/usr/bin/java -jar /home/raciel-azure/saludoax/app/backend.jar
+ExecStart=/usr/bin/java -Xms256m -Xmx512m -XX:+UseSerialGC -jar /opt/saludoax/app/backend.jar
 SuccessExitStatus=143
-Restart=on-failure
+Restart=always
 RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
 
 [Install]
 WantedBy=multi-user.target

@@ -1,7 +1,7 @@
 meta {
   name: Estimar Cita
   type: http
-  seq: 2
+  seq: 4
 }
 
 post {
@@ -17,6 +17,10 @@ headers {
 tests {
   test("status is 200", function() {
     expect(res.getStatus()).to.equal(200);
+  });
+  test("estimacion sin confirmar con origen", function() {
+    expect(res.body.confirmada).to.equal(false);
+    expect(["IA", "RESPALDO"]).to.include(res.body.origen);
   });
   test("devuelve gravedad y tiempo estimado", function() {
     expect(["LEVE", "MODERADA", "URGENTE"]).to.include(res.body.gravedad);

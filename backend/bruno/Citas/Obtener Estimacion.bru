@@ -1,7 +1,7 @@
 meta {
   name: Obtener Estimacion
   type: http
-  seq: 3
+  seq: 6
 }
 
 get {
@@ -20,5 +20,10 @@ tests {
   });
   test("la estimacion pertenece a la cita creada", function() {
     expect(res.body.citaId).to.equal(bru.getVar("citaId"));
+  });
+  test("conserva la confirmacion del medico", function() {
+    expect(res.body.confirmada).to.equal(true);
+    expect(res.body.gravedad).to.equal("MODERADA");
+    expect(res.body.tiempoEstimadoMin).to.equal(30);
   });
 }

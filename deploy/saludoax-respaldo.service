@@ -1,0 +1,8 @@
+[Unit]
+Description=Respaldo de la base de datos de SaludOAX
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/saludoax/respaldar_bd.sh

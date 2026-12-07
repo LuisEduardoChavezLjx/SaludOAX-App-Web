@@ -3,6 +3,7 @@ package com.saludoax.backend.config;
 import com.saludoax.backend.model.*;
 import com.saludoax.backend.repository.*;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -12,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Component
+@Profile("!prod")
 public class DataSeeder implements CommandLineRunner {
 
     private static final int[] SISTOLICAS_SEED = {118, 122, 145, 130, 185, 110, 128, 152, 120, 138};

@@ -148,11 +148,16 @@ public class AuthService {
         tokenBlacklistRepository.save(new TokenBlacklist(usuario.getId(), jti, exp));
     }
 
-    public boolean solicitarRecuperacion(String email) {
+    @Transactional
+    public void solicitarRecuperacion(String email) {
         Optional<Usuario> encontrado = usuarioRepository.findByEmail(email);
-        if (encontrado.isEmpty()) return false;
+        if (encontrado.isEmpty()) {
+            log.info("Solicitud de recuperacion para un correo no registrado");
+            return;
+        }
 
         Usuario usuario = encontrado.get();
+        passwordResetTokenRepository.invalidarPendientes(usuario.getId());
         byte[] bytes = new byte[RESET_TOKEN_BYTES];
         secureRandom.nextBytes(bytes);
         String tokenClaro = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
@@ -164,8 +169,11 @@ public class AuthService {
                 LocalDateTime.now().plusMinutes(RESET_TOKEN_TTL_MIN));
         passwordResetTokenRepository.save(registro);
 
-        emailService.enviarCorreoReset(email, tokenClaro);
-        return true;
+        try {
+            emailService.enviarCorreoReset(email, tokenClaro);
+        } catch (RuntimeException e) {
+            log.error("No se pudo enviar el correo de recuperacion para el usuario {}", usuario.getId(), e);
+        }
     }
 
     @Transactional

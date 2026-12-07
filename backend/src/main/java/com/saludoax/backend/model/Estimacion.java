@@ -22,6 +22,26 @@ public class Estimacion {
     @Column(nullable = false, length = 20)
     private Gravedad gravedad;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "gravedad_sugerida", length = 20)
+    private Gravedad gravedadSugerida;
+
+    @Column(name = "tiempo_sugerido_min")
+    private Integer tiempoSugeridoMin;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private OrigenEstimacion origen = OrigenEstimacion.RESPALDO;
+
+    @Column(nullable = false)
+    private Boolean confirmada = false;
+
+    @Column(name = "confirmada_por_medico_id")
+    private Long confirmadaPorMedicoId;
+
+    @Column(name = "confirmada_en")
+    private LocalDateTime confirmadaEn;
+
     @Column(name = "creado_en", nullable = false, updatable = false)
     private LocalDateTime creadoEn = LocalDateTime.now();
 
@@ -38,6 +58,24 @@ public class Estimacion {
 
     public Gravedad getGravedad() { return gravedad; }
     public void setGravedad(Gravedad gravedad) { this.gravedad = gravedad; }
+
+    public Gravedad getGravedadSugerida() { return gravedadSugerida; }
+    public void setGravedadSugerida(Gravedad gravedadSugerida) { this.gravedadSugerida = gravedadSugerida; }
+
+    public Integer getTiempoSugeridoMin() { return tiempoSugeridoMin; }
+    public void setTiempoSugeridoMin(Integer tiempoSugeridoMin) { this.tiempoSugeridoMin = tiempoSugeridoMin; }
+
+    public OrigenEstimacion getOrigen() { return origen; }
+    public void setOrigen(OrigenEstimacion origen) { this.origen = origen; }
+
+    public Boolean getConfirmada() { return confirmada; }
+    public void setConfirmada(Boolean confirmada) { this.confirmada = confirmada; }
+
+    public Long getConfirmadaPorMedicoId() { return confirmadaPorMedicoId; }
+    public void setConfirmadaPorMedicoId(Long confirmadaPorMedicoId) { this.confirmadaPorMedicoId = confirmadaPorMedicoId; }
+
+    public LocalDateTime getConfirmadaEn() { return confirmadaEn; }
+    public void setConfirmadaEn(LocalDateTime confirmadaEn) { this.confirmadaEn = confirmadaEn; }
 
     public LocalDateTime getCreadoEn() { return creadoEn; }
     public void setCreadoEn(LocalDateTime creadoEn) { this.creadoEn = creadoEn; }

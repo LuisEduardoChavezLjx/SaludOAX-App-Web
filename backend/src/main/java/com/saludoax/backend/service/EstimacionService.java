@@ -1,8 +1,11 @@
 package com.saludoax.backend.service;
 
+import com.saludoax.backend.dto.ConfirmacionEstimacionRequest;
 import com.saludoax.backend.dto.EstimacionDTO;
 import com.saludoax.backend.dto.EstimacionResultado;
+import com.saludoax.backend.exception.ConflictoException;
 import com.saludoax.backend.model.Cita;
+import com.saludoax.backend.model.EstadoCita;
 import com.saludoax.backend.model.Estimacion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,8 +25,8 @@ public class EstimacionService {
     private final EstimacionValidadorClinico validadorClinico;
 
     public EstimacionService(EstimacionDatosService datosService, GroqEstimacionService groqEstimacionService,
-                              FallbackEstimacionService fallbackEstimacionService,
-                              EstimacionValidadorClinico validadorClinico) {
+                             FallbackEstimacionService fallbackEstimacionService,
+                             EstimacionValidadorClinico validadorClinico) {
         this.datosService = datosService;
         this.groqEstimacionService = groqEstimacionService;
         this.fallbackEstimacionService = fallbackEstimacionService;
@@ -32,12 +35,19 @@ public class EstimacionService {
 
     public EstimacionDTO estimar(Long citaId) {
         Cita cita = datosService.obtenerCitaConPaciente(citaId);
+        if (cita.getEstado() == EstadoCita.CANCELADA || cita.getEstado() == EstadoCita.ATENDIDA) {
+            throw new ConflictoException("Solo se pueden estimar citas pendientes o confirmadas");
+        }
         EstimacionResultado resultado = obtenerResultado(cita);
         Estimacion estimacion = datosService.guardarResultado(citaId, cita, resultado);
         return toDTO(estimacion);
     }
 
-    private EstimacionResultado obtenerResultado(Cita cita) {
+    public EstimacionDTO confirmar(Long citaId, ConfirmacionEstimacionRequest request, String emailAutenticado) {
+        return toDTO(datosService.confirmar(citaId, request, emailAutenticado));
+    }
+
+    EstimacionResultado obtenerResultado(Cita cita) {
         try {
             EstimacionResultado resultadoIA = groqEstimacionService.estimar(cita);
             return validadorClinico.validar(resultadoIA, cita);
@@ -65,6 +75,12 @@ public class EstimacionService {
                 e.getCita().getId(),
                 e.getGravedad().name(),
                 e.getTiempoEstimadoMin(),
+                e.getGravedadSugerida() != null ? e.getGravedadSugerida().name() : null,
+                e.getTiempoSugeridoMin(),
+                e.getOrigen().name(),
+                Boolean.TRUE.equals(e.getConfirmada()),
+                e.getConfirmadaPorMedicoId(),
+                e.getConfirmadaEn(),
                 e.getCreadoEn()
         );
     }

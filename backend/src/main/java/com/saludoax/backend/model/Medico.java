@@ -25,7 +25,7 @@ public class Medico {
     @Column(nullable = false, length = 100)
     private String especialidad;
 
-    @Column(length = 20)
+    @Column(length = 20, unique = true)
     private String cedula;
 
     @Column(length = 20)

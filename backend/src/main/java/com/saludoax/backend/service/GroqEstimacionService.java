@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.saludoax.backend.dto.EstimacionResultado;
 import com.saludoax.backend.model.Cita;
 import com.saludoax.backend.model.Gravedad;
+import com.saludoax.backend.model.OrigenEstimacion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -108,7 +109,7 @@ public class GroqEstimacionService implements IAEstimacionService {
             Gravedad gravedad = Gravedad.valueOf(json.path("gravedad").asText().toUpperCase());
             int tiempoEstimadoMin = json.path("tiempoEstimadoMin").asInt();
 
-            return new EstimacionResultado(gravedad, tiempoEstimadoMin);
+            return new EstimacionResultado(gravedad, tiempoEstimadoMin, OrigenEstimacion.IA);
         } catch (Exception e) {
             log.error("No se pudo interpretar la respuesta de Groq", e);
             throw new IllegalStateException("Respuesta de IA invalida", e);

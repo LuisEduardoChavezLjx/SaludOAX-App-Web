@@ -1,0 +1,31 @@
+meta {
+  name: 403 - Login Cuenta Desactivada
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "email": "paciente10@correo.com",
+    "password": "Paciente123!"
+  }
+}
+
+tests {
+  test("status is 403", function() {
+    expect(res.getStatus()).to.equal(403);
+  });
+  test("mensaje de cuenta desactivada", function() {
+    expect(res.body.mensaje).to.equal("Cuenta desactivada");
+  });
+}

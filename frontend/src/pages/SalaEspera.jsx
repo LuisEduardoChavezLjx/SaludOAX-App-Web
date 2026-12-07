@@ -13,6 +13,7 @@ export default function SalaEspera() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [accionEnCurso, setAccionEnCurso] = useState(null)
+  const [errorAccion, setErrorAccion] = useState(null)
 
   const cargar = useCallback(async (idMedico) => {
     try {
@@ -48,11 +49,12 @@ export default function SalaEspera() {
 
   const handleIniciar = async (citaId) => {
     setAccionEnCurso(citaId)
+    setErrorAccion(null)
     try {
       await iniciarConsulta(citaId)
       await cargar(medicoId)
-    } catch {
-      setError('No se pudo iniciar la consulta.')
+    } catch (err) {
+      setErrorAccion(err.response?.data?.mensaje || 'No se pudo iniciar la consulta.')
     } finally {
       setAccionEnCurso(null)
     }
@@ -60,11 +62,12 @@ export default function SalaEspera() {
 
   const handleFinalizar = async (citaId) => {
     setAccionEnCurso(citaId)
+    setErrorAccion(null)
     try {
       await finalizarConsulta(citaId)
       await cargar(medicoId)
-    } catch {
-      setError('No se pudo finalizar la consulta.')
+    } catch (err) {
+      setErrorAccion(err.response?.data?.mensaje || 'No se pudo finalizar la consulta.')
     } finally {
       setAccionEnCurso(null)
     }
@@ -88,7 +91,8 @@ export default function SalaEspera() {
                   <span className="w-2 h-2 rounded-full bg-leve" />
                   <h2 className="text-sm font-semibold">Fila de hoy</h2>
                 </div>
-                <p className="mt-1 text-sm text-muted">Se actualiza cada 15 s · Ordenada por gravedad estimada y hora de llegada.</p>
+                <p className="mt-1 text-sm text-muted">Se actualiza cada 15 s · Ordenada por gravedad (confirmada o sugerida) y hora de llegada.</p>
+                {errorAccion && <p className="mt-2 text-xs font-semibold text-urgente" role="alert">{errorAccion}</p>}
               </div>
 
               {vacio ? (
@@ -208,7 +212,7 @@ export default function SalaEspera() {
             <section className="rounded-xl border border-line bg-white p-5">
               <h2 className="text-sm font-semibold">Criterio de orden</h2>
               <p className="mt-2 text-sm text-muted leading-5">
-                El sistema ordena por gravedad estimada, no por hora de llegada. Reordenar la fila manualmente rompe el triage.
+                El sistema ordena por gravedad y, a igual gravedad, por hora de llegada. Para cambiar la prioridad de un paciente, confirme o corrija su estimación desde la agenda.
               </p>
               <p className="mt-3 text-sm text-muted leading-5">
                 Si un paciente presenta una emergencia médica grave, remítalo al área de valoración inmediata sin esperar turno.

@@ -3,6 +3,7 @@ package com.saludoax.backend.service;
 import com.saludoax.backend.dto.EstimacionResultado;
 import com.saludoax.backend.model.Cita;
 import com.saludoax.backend.model.Gravedad;
+import com.saludoax.backend.model.OrigenEstimacion;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -26,9 +27,8 @@ public class FallbackEstimacionService implements IAEstimacionService {
             case MODERADA -> 25;
             case URGENTE -> 40;
         };
-        return new EstimacionResultado(gravedad, tiempoEstimadoMin);
+        return new EstimacionResultado(gravedad, tiempoEstimadoMin, OrigenEstimacion.RESPALDO);
     }
-
 
     Gravedad calcularGravedad(Cita cita) {
         Integer sistolica = cita.getPresionSistolica();

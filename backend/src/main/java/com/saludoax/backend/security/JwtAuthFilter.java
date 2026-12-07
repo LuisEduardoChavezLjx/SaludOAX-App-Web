@@ -59,6 +59,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 UserDetails userDetails = userDetailsService.loadUserByUsername(email);
 
                 if (userDetails instanceof SaludoaxUserDetails detalles
+                        && detalles.isEnabled()
                         && jwtUtil.isTokenValid(token, email)
                         && issuedAfterPasswordChange(token, detalles)) {
 

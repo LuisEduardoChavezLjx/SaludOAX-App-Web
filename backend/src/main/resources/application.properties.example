@@ -38,9 +38,3 @@ spring.mail.properties.mail.smtp.starttls.enable=true
 
 # Base del enlace que se manda en el correo de recuperacion
 app.frontend-url=http://localhost:5173
-
-# ========== TWILIO (WhatsApp / SMS) ==========
-twilio.account-sid=CAMBIA_ESTE_SID
-twilio.auth-token=CAMBIA_ESTE_TOKEN
-twilio.whatsapp-from=CAMBIA_ESTE_NUMERO
-twilio.sms-from=CAMBIA_ESTE_NUMERO

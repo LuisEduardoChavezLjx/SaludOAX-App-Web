@@ -23,3 +23,37 @@ export function validarFormularioAcceso({ email, contrasena }) {
 export function tieneErrores(errores) {
   return Object.keys(errores).length > 0;
 }
+export const RANGOS_VITALES = {
+  pesoKg: { min: 1, max: 400, mensaje: 'El peso debe estar entre 1 y 400 kg.' },
+  presionSistolica: { min: 50, max: 300, mensaje: 'La presión sistólica debe estar entre 50 y 300 mmHg.' },
+  presionDiastolica: { min: 30, max: 200, mensaje: 'La presión diastólica debe estar entre 30 y 200 mmHg.' },
+};
+
+export const LONGITUD_MAXIMA_MOTIVO = 500;
+
+export function validarSignosVitales(valores) {
+  const errores = {};
+  for (const [campo, rango] of Object.entries(RANGOS_VITALES)) {
+    const crudo = valores[campo];
+    if (crudo === undefined || crudo === null || String(crudo).trim() === '') continue;
+    const numero = Number(crudo);
+    if (!Number.isFinite(numero) || numero < rango.min || numero > rango.max) {
+      errores[campo] = rango.mensaje;
+    }
+  }
+  if (!errores.presionSistolica && !errores.presionDiastolica
+      && String(valores.presionSistolica ?? '').trim() !== ''
+      && String(valores.presionDiastolica ?? '').trim() !== ''
+      && Number(valores.presionDiastolica) >= Number(valores.presionSistolica)) {
+    errores.presionDiastolica = 'La presión diastólica debe ser menor que la sistólica.';
+  }
+  if ((valores.contextoSalud || '').length > LONGITUD_MAXIMA_MOTIVO) {
+    errores.contextoSalud = `El motivo no puede superar ${LONGITUD_MAXIMA_MOTIVO} caracteres.`;
+  }
+  return errores;
+}
+
+export function numeroOpcional(valor) {
+  if (valor === undefined || valor === null || String(valor).trim() === '') return null;
+  return Number(valor);
+}

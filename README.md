@@ -24,34 +24,36 @@ espera por triage clínico en lugar de por orden de llegada.
 
 | Capa | Tecnología |
 |---|---|
-| Backend | Spring Boot 3.3, Java 21, Maven |
-| Seguridad | Spring Security, JWT (access + blacklist por `jti`), BCrypt |
-| Base de datos | MySQL 8.0 con Flyway (migraciones versionadas V1–V11) |
-| Frontend | React 18, Vite, JavaScript (JSX), Axios, React Router, Tailwind CSS |
-| IA | Groq (Llama 3.3 70B) vía `RestClient`, con fallback determinista |
-| Pruebas de API | Bruno (colección versionada en `backend/bruno/`) |
-| Comunicación | Postfix (correo SMTP), Twilio (SMS y WhatsApp) |
-| Despliegue | VPS propio, Nginx, Let's Encrypt (Certbot), systemd |
+| Backend | Spring Boot 3.3.2, Java 21, Maven (wrapper incluido) |
+| Seguridad | Spring Security, JWT HS256 (30 min, lista negra por `jti`), BCrypt |
+| Base de datos | MySQL 8.0 con Flyway (migraciones versionadas V1–V12) |
+| Frontend | React 18, Vite 5, JavaScript (JSX), Axios, React Router 6, Tailwind CSS 4 |
+| IA | Groq (Llama 3.3 70B) vía `RestClient`, con validador clínico y respaldo determinista |
+| Correo | SMTP (solo para recuperación de contraseña) |
+| Pruebas | JUnit 5 + Mockito, Testcontainers (MySQL 8.0), MockMvc, JaCoCo, Vitest + Testing Library, Bruno |
+| Despliegue | VPS Ubuntu, Caddy (HTTPS automático con Let's Encrypt), systemd, MySQL en Docker, respaldo diario |
+
+Las notificaciones al paciente son únicamente visuales: la pantalla "Mi turno" consulta su posición cada 15 segundos. El sistema no envía mensajes por ningún otro canal.
 
 ## Estructura del repositorio
 
 ```
 SaludOAX-App-Web/
 ├── backend/
-│   ├── bruno/                    → Colección de pruebas de API
-│   ├── mvnw                      → Maven Wrapper (no requiere Maven instalado)
-│   └── src/main/
-│       ├── java/com/saludoax/backend/   → controller, service, repository, model, dto, security
-│       └── resources/
-│           ├── application.properties.example
-│           ├── application-local.properties
-│           ├── application-prod.properties
-│           └── db/migration/     → Migraciones Flyway V1–V11
-├── frontend/                     → Aplicación React + Vite
-├── db/backup.sql                 → Script de respaldo de la base de datos
-├── docs/DTO_CONTRACT.md          → Contrato de DTOs entre backend y frontend
-├── docker-compose.yml            → MySQL 8 para desarrollo local
-└── .env.example                  → Variables de entorno de docker-compose
+│   ├── bruno/                     → Colección de pruebas de API (entorno Local)
+│   ├── mvnw                       → Maven Wrapper
+│   └── src/
+│       ├── main/java/com/saludoax/backend/   → config, controller, dto, exception, model, repository, security, service
+│       ├── main/resources/
+│       │   ├── application.properties.example
+│       │   ├── application-local.properties.example
+│       │   ├── application-prod.properties
+│       │   └── db/migration/      → Migraciones Flyway V1–V12
+│       └── test/                  → Pruebas unitarias y de integración (Testcontainers)
+├── frontend/                      → Aplicación React + Vite (src/api, src/components, src/pages, src/utilidades)
+├── deploy/                        → Archivos de despliegue (compose de producción, systemd, Nginx)
+├── docker-compose.yml             → MySQL 8 para desarrollo local
+└── .env.example                   → Variables de docker-compose
 ```
 
 ## Instrucciones de instalación
@@ -62,15 +64,8 @@ Requisitos: **Java 21**, **Node.js 18+** y **Docker** (o una instancia propia de
 
 ```bash
 cp .env.example .env
-# edita .env con las credenciales que quieras para MySQL
+# edita .env con las credenciales de MySQL
 docker compose up -d
-```
-
-Esto levanta MySQL 8 en el puerto 3306 y crea la base `saludoax`. Si prefieres usar una
-instalación propia de MySQL, crea la base manualmente:
-
-```sql
-CREATE DATABASE saludoax;
 ```
 
 ### 2. Backend
@@ -78,25 +73,12 @@ CREATE DATABASE saludoax;
 ```bash
 cd backend
 cp src/main/resources/application.properties.example src/main/resources/application.properties
-# edita application.properties: credenciales de MySQL, jwt.secret propio (mín. 64 caracteres)
-# y app.ia.api-key si quieres estimaciones con IA real
+cp src/main/resources/application-local.properties.example src/main/resources/application-local.properties
+# edita ambos: credenciales de MySQL, jwt.secret propio, app.ia.api-key y SMTP
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-> **El orden importa.** `application.properties` está en `.gitignore` porque contiene credenciales,
-> así que un clon recién descargado no lo incluye. Cópialo desde el `.example` **antes** de compilar.
-> Si generas el JAR sin ese archivo, la compilación termina bien pero la aplicación aborta al arrancar
-> con `Could not resolve placeholder 'jwt.expiration-ms'`: `application-local.properties` solo define
-> el datasource y el secreto JWT, mientras que el resto de las claves viven en el archivo base.
-
-Flyway crea el esquema automáticamente al arrancar (migraciones V1 a V11). En el primer arranque,
-`DataSeeder` carga los datos de prueba: 1 administrador, 10 pacientes, 5 médicos con sus 25 franjas
-de horario de atención, 6 especialidades y 10 citas.
-
-No se necesita tener Maven instalado: `./mvnw` descarga la distribución que declara
-`.mvn/wrapper/maven-wrapper.properties`.
-
-Para generar y ejecutar el JAR de producción (mismo orden: primero el `.properties`, después el `package`):
+`application.properties` y `application-local.properties` están en `.gitignore` porque contienen secretos; deben copiarse desde sus `.example` antes de compilar. Flyway crea el esquema (V1 a V12) y `DataSeeder` carga los datos de prueba en el primer arranque: 1 administrador, 10 pacientes, 5 médicos con 25 franjas de horario y 10 citas.
 
 ```bash
 ./mvnw clean package -DskipTests
@@ -109,18 +91,19 @@ java -jar target/backend-0.1.0.jar --spring.profiles.active=local
 cd frontend
 cp .env.example .env
 npm install
-npm run dev
+npm run dev        # http://localhost:5173
 ```
 
-Frontend en `http://localhost:5173`, backend en `http://localhost:8080/api`.
-
-### Restaurar la base desde el respaldo
+### 4. Pruebas
 
 ```bash
-docker exec -i saludoax-mysql mysql -u saludoax -p saludoax < db/backup.sql
+cd backend && ./mvnw test      # unitarias + integración (requiere Docker); reporte JaCoCo en target/site/jacoco
+cd frontend && npm test        # Vitest
 ```
 
-## Credenciales de prueba
+## Credenciales de prueba (solo desarrollo)
+
+Estas cuentas las crea `DataSeeder` únicamente fuera del perfil `prod`. En producción no hay datos de demostración: el backend crea un solo administrador a partir de `APP_ADMIN_EMAIL` y `APP_ADMIN_PASSWORD` (ver [`deploy/README.md`](deploy/README.md)).
 
 | Rol | Email | Contraseña |
 |---|---|---|
@@ -128,133 +111,105 @@ docker exec -i saludoax-mysql mysql -u saludoax -p saludoax < db/backup.sql
 | Paciente | paciente1@correo.com | `Paciente123!` |
 | Médico | medico1@saludoax.com | `Medico123!` |
 
-Los pacientes van de `paciente1@` a `paciente10@correo.com` y los médicos de `medico1@` a
-`medico5@saludoax.com`, todos con la misma contraseña de su rol.
-
-Las contraseñas se almacenan con BCrypt y deben cumplir: mínimo 8 caracteres, una mayúscula,
-un número y un carácter especial. La regla se valida en el frontend (bajo cada input) y en el
-backend con Bean Validation.
+Los pacientes van de `paciente1@` a `paciente10@correo.com` y los médicos de `medico1@` a `medico5@saludoax.com`. Las contraseñas se almacenan con BCrypt y deben tener mínimo 8 caracteres, una mayúscula, un número y un carácter especial.
 
 ## Roles y niveles de acceso
 
 | Rol | Alcance |
 |---|---|
-| **ADMIN** | Acceso total. Gestiona usuarios y médicos (alta, edición, baja lógica), consulta todas las citas y salas de espera |
-| **MEDICO** | Su agenda, su sala de espera ordenada por triage, y la generación de estimaciones de sus citas |
-| **PACIENTE** | Solo sus propios datos: perfil de salud, sus citas, y su posición en la sala de espera |
+| **ADMIN** | Gestiona usuarios y médicos (alta, edición, baja lógica), consulta todas las citas y pacientes |
+| **MEDICO** | Su agenda, su sala de espera, la estimación y su confirmación en sus citas, y los pacientes con los que tiene al menos una cita |
+| **PACIENTE** | Su perfil de salud, sus citas (agendar y cancelar) y su posición en la sala de espera |
 
-La autorización se aplica con `@PreAuthorize` por endpoint y con rutas protegidas por rol en React.
+Una cuenta desactivada no puede iniciar sesión (403 "Cuenta desactivada") y sus tokens vigentes dejan de ser aceptados (401).
 
 ## API
 
-URL base: `http://localhost:8080/api` (local) · `https://saludoax.me/api` (producción)
-
-Todos los endpoints excepto los de autenticación requieren la cabecera `Authorization: Bearer <token>`.
-Los listados usan paginación del lado del servidor mediante los parámetros `page`, `size` y `sort`.
+URL base: `http://localhost:8080/api` (local) · `https://saludoax.me/api` (producción). Todos los endpoints excepto `/auth/**` requieren `Authorization: Bearer <token>`. Los listados aceptan `page`, `size` y `sort`.
 
 ### Autenticación
 
 | Método | Endpoint | Acceso | Descripción |
 |---|---|---|---|
 | POST | `/auth/register` | Público | Registro de paciente |
-| POST | `/auth/login` | Público | Devuelve el JWT |
-| POST | `/auth/logout` | Autenticado | Invalida el token vía blacklist de `jti` |
-| POST | `/auth/recuperar` | Público | Solicita restablecer contraseña (respuesta anti-enumeración) |
-| POST | `/auth/restablecer` | Público | Restablece la contraseña con el token recibido |
+| POST | `/auth/login` | Público | Devuelve el JWT (403 si la cuenta está desactivada) |
+| POST | `/auth/logout` | Autenticado | Invalida el token (lista negra por `jti`) |
+| POST | `/auth/recuperar` | Público | Siempre 200 con mensaje neutro; si el correo existe envía el enlace (vigencia 15 min) e invalida enlaces previos |
+| POST | `/auth/restablecer` | Público | Restablece la contraseña con el token |
 
 ### Pacientes
 
 | Método | Endpoint | Acceso | Descripción |
 |---|---|---|---|
-| GET | `/pacientes` | ADMIN, MEDICO | Listado paginado, filtro `?nombre=` |
-| GET | `/pacientes/{id}` | ADMIN, MEDICO, PACIENTE | Detalle |
-| GET | `/pacientes/mi-perfil` | PACIENTE | Perfil del usuario autenticado |
-| GET | `/pacientes/mi-turno` | PACIENTE | Su posición y espera estimada en la sala |
-| GET | `/pacientes/ultimos-vitales` | PACIENTE | Últimos signos vitales registrados |
-| POST | `/pacientes` | PACIENTE | Crea su perfil de salud |
-| PUT | `/pacientes/{id}` | ADMIN, PACIENTE | Actualiza el perfil |
-| DELETE | `/pacientes/{id}` | ADMIN | Elimina el perfil |
+| GET | `/pacientes` | ADMIN | Listado paginado, filtro `?nombre=` |
+| GET | `/pacientes/{id}` | ADMIN, el propio paciente, médico con cita con ese paciente | Detalle |
+| GET | `/pacientes/mi-perfil` | PACIENTE | Perfil propio |
+| GET | `/pacientes/mi-turno` | PACIENTE | Posición y espera estimada |
+| GET | `/pacientes/ultimos-vitales` | PACIENTE | Últimos signos vitales registrados en una cita |
+| POST | `/pacientes` | PACIENTE | Crea su perfil |
+| PUT | `/pacientes/{id}` | ADMIN, propietario | Actualiza el perfil |
+| DELETE | `/pacientes/{id}` | ADMIN | Elimina un perfil sin citas (409 si tiene citas) |
 
-### Citas, estimación IA y sala de espera
+### Citas, estimación y sala de espera
 
 | Método | Endpoint | Acceso | Descripción |
 |---|---|---|---|
-| GET | `/citas` | ADMIN, MEDICO | Listado paginado, filtro `?estado=` |
-| GET | `/citas/paciente/{pacienteId}` | ADMIN, PACIENTE | Citas de un paciente |
-| GET | `/citas/medico/{medicoId}` | ADMIN, MEDICO | Citas de un médico |
-| GET | `/citas/{id}` | ADMIN, MEDICO, PACIENTE | Detalle |
-| POST | `/citas` | PACIENTE, ADMIN | Agenda una cita dentro del horario del médico |
-| PATCH | `/citas/{id}/estado` | ADMIN, MEDICO, PACIENTE | Cambia el estado de la cita |
-| GET | `/citas/{id}/posicion-fila` | ADMIN, MEDICO, PACIENTE | Posición en la fila del médico |
-| POST | `/citas/{id}/estimar` | ADMIN, MEDICO | Genera la estimación de gravedad y duración |
-| GET | `/citas/{id}/estimacion` | ADMIN, MEDICO, PACIENTE | Consulta la estimación |
-| POST | `/citas/{id}/turno/iniciar` | ADMIN, MEDICO | Marca el turno como en consulta |
-| POST | `/citas/{id}/turno/finalizar` | ADMIN, MEDICO | Cierra el turno |
+| GET | `/citas` | ADMIN | Listado paginado, filtro `?estado=` |
+| GET | `/citas/paciente/{id}` | ADMIN, propietario | Citas del paciente |
+| GET | `/citas/medico/{id}` | ADMIN, médico propietario | Agenda del médico |
+| GET | `/citas/{id}` | ADMIN, participantes | Detalle con estimación |
+| POST | `/citas` | PACIENTE, ADMIN | Agenda: médico activo (400), franja de 30 min de su horario (400), horario libre (409) |
+| PATCH | `/citas/{id}/estado` | ADMIN, participantes | Máquina de estados (409 si la transición no está permitida; el paciente solo cancela) |
+| POST | `/citas/{id}/estimar` | ADMIN, médico de la cita | Calcula gravedad y duración sugeridas |
+| GET | `/citas/{id}/estimacion` | ADMIN, participantes | Estimación (sugerida y final) |
+| PUT | `/citas/{id}/estimacion/confirmacion` | ADMIN, médico de la cita | Confirma o corrige gravedad y minutos (1–240) |
+| POST | `/citas/{id}/turno/iniciar` | ADMIN, médico de la cita | ESPERANDO → EN_CONSULTA (una consulta a la vez) |
+| POST | `/citas/{id}/turno/finalizar` | ADMIN, médico de la cita | EN_CONSULTA → FINALIZADO; la cita pasa a ATENDIDA |
 
 ### Médicos y especialidades
 
 | Método | Endpoint | Acceso | Descripción |
 |---|---|---|---|
-| GET | `/medicos` | ADMIN, MEDICO, PACIENTE | Listado paginado, filtros `?busqueda=` y `?especialidadId=` |
-| GET | `/medicos/{id}` | ADMIN, MEDICO, PACIENTE | Detalle con especialidades y horarios |
+| GET | `/medicos` | Autenticado | Listado paginado, filtros `?busqueda=` y `?especialidadId=` |
+| GET | `/medicos/{id}` | Autenticado | Detalle con especialidades y horarios |
+| GET | `/medicos/{id}/disponibilidad?fecha=AAAA-MM-DD` | Autenticado | Franjas de 30 min del día con `{hora, disponible}` |
 | GET | `/medicos/mi-perfil` | MEDICO | Perfil del médico autenticado |
-| GET | `/medicos/{id}/sala-espera` | ADMIN, MEDICO | Sala de espera ordenada por triage |
+| GET | `/medicos/{id}/sala-espera` | ADMIN, médico propietario | Sala de espera ordenada por triage |
 | GET | `/especialidades` | Autenticado | Catálogo de especialidades |
 
 ### Administración
 
 | Método | Endpoint | Acceso | Descripción |
 |---|---|---|---|
-| GET | `/admin/usuarios` | ADMIN | Listado paginado, filtros `?busqueda=`, `?rol=`, `?activo=` |
-| POST | `/admin/usuarios` | ADMIN | Alta de usuario con su perfil, en una sola transacción |
-| PUT | `/admin/usuarios/{id}` | ADMIN | Edición |
-| PATCH | `/admin/usuarios/{id}/desactivar` | ADMIN | Baja lógica |
-| PATCH | `/admin/usuarios/{id}/reactivar` | ADMIN | Reactivación |
-| GET | `/admin/medicos` | ADMIN | Listado paginado, filtros `?busqueda=` y `?especialidad=` |
-| POST | `/admin/medicos` | ADMIN | Alta con especialidades y horarios de atención |
-| PUT | `/admin/medicos/{id}` | ADMIN | Edición |
-| PATCH | `/admin/medicos/{id}/desactivar` | ADMIN | Baja lógica |
-| PATCH | `/admin/medicos/{id}/reactivar` | ADMIN | Reactivación |
-
-Las bajas son siempre lógicas (`activo = false`), nunca borrado físico: eliminar un usuario
-rompería las claves foráneas de las citas ya registradas. El administrador no puede desactivarse
-a sí mismo.
+| GET/POST | `/admin/usuarios` | ADMIN | Listado con filtros y alta con perfil |
+| PUT | `/admin/usuarios/{id}` | ADMIN | Edición de nombre, correo y contraseña |
+| PATCH | `/admin/usuarios/{id}/desactivar` · `/reactivar` | ADMIN | Baja lógica y reactivación |
+| GET/POST | `/admin/medicos` | ADMIN | Listado y alta con especialidades y horarios (cédula única: 409) |
+| PUT | `/admin/medicos/{id}` | ADMIN | Edición (incluye correo) |
+| PATCH | `/admin/medicos/{id}/desactivar` · `/reactivar` | ADMIN | Baja lógica (sincroniza `disponible`) |
 
 ### Manejo de errores
 
-Las respuestas de error son JSON uniforme producido por un `@ControllerAdvice` global:
+Todas las respuestas de error son JSON con `timestamp`, `status`, `error`, `mensaje` y, en errores de validación, `detalle`.
 
-```json
-{
-  "mensaje": "Error de validacion",
-  "error": "Unprocessable Entity",
-  "timestamp": "2026-07-28T19:45:29.993",
-  "status": 422,
-  "detalle": { "password": "La contraseña debe tener al menos 8 caracteres, una mayúscula, un número y un carácter especial" }
-}
-```
-
-Códigos utilizados: `400` petición inválida, `401` credenciales o token inválidos, `403` rol sin
-permiso, `404` recurso inexistente, `422` fallo de Bean Validation, `500` error interno.
+| Código | Cuándo |
+|---|---|
+| 400 | Regla de negocio, cuerpo ilegible, cabecera o parámetro faltante |
+| 401 | Sin token, token inválido, expirado, en lista negra o de una cuenta desactivada; credenciales incorrectas |
+| 403 | Rol sin permiso o cuenta desactivada al iniciar sesión |
+| 404 | Ruta inexistente |
+| 409 | Horario ocupado, transición no permitida, turno en estado incorrecto, cédula duplicada, violación de integridad |
+| 422 | Fallo de Bean Validation |
 
 ## Estimación de gravedad con IA
 
-`POST /api/citas/{id}/estimar` construye un prompt con la edad derivada del paciente, sus signos
-vitales, sus antecedentes de salud y el motivo de la consulta, y lo envía a Groq. La respuesta
-devuelve el nivel de gravedad (`LEVE`, `MODERADA`, `URGENTE`) y la duración estimada en minutos.
+`POST /api/citas/{id}/estimar` envía a Groq la edad, el sexo, el peso, la presión de la cita, los antecedentes y el motivo (nunca el nombre). Tiempos de espera: **2 s de conexión y 6 s de lectura**.
 
-El módulo tiene dos redes de seguridad:
+- **Validador clínico:** si la IA devuelve una gravedad menor que la mínima del criterio determinista o un tiempo fuera de 1–240 min, se descarta su resultado.
+- **Respaldo determinista:** si la IA falla o se descarta, se aplica el criterio por umbrales (crisis ≥180/≥120 → URGENTE; ≥140/≥90 o sistólica <90 → MODERADA; edad ≥65 sube un nivel; 15/25/40 min).
+- **Confirmación del médico:** se guarda el valor sugerido y su origen (`IA` o `RESPALDO`); el médico confirma o corrige la gravedad y los minutos finales, que son los que ordenan la sala. Recalcular reinicia la confirmación.
 
-- **Validación clínica.** La respuesta de la IA se contrasta contra un cálculo determinista basado
-  en umbrales de presión arterial y edad de riesgo. Si la IA subestima la gravedad, su resultado se
-  descarta y se aplica el determinista.
-- **Fallback.** Si la IA no responde dentro del presupuesto de 8 segundos, devuelve un error HTTP o
-  una respuesta no interpretable, la estimación se calcula por completo con el criterio determinista.
-  El servicio nunca queda sin respuesta.
-
-La sala de espera se ordena por gravedad y, a igualdad de gravedad, por hora de llegada. La posición
-y el tiempo de espera acumulado se calculan en la base de datos con funciones de ventana
-(`ROW_NUMBER()` y `SUM() OVER`), en una sola consulta independiente del número de pacientes en cola.
+La sala se ordena por gravedad final (URGENTE → MODERADA → LEVE) y, a igual gravedad, por hora de llegada; la posición y la espera acumulada se calculan con `ROW_NUMBER()` y `SUM() OVER` en una sola consulta.
 
 ## Base de datos
 
@@ -272,6 +227,7 @@ erDiagram
   PACIENTES ||--o{ CITAS : agenda
   CITAS ||--o| ESTIMACIONES : genera
   CITAS ||--o| TURNOS_SALA_ESPERA : ocupa
+  MEDICOS ||--o{ ESTIMACIONES : confirma
   MEDICOS ||--o{ MEDICO_ESPECIALIDADES : posee
   ESPECIALIDADES ||--o{ MEDICO_ESPECIALIDADES : agrupa
 
@@ -307,7 +263,7 @@ erDiagram
     bigint usuario_id UK,FK
     varchar nombre
     varchar especialidad
-    varchar cedula
+    varchar cedula UK
     varchar consultorio
     boolean disponible
     datetime creado_en
@@ -338,12 +294,19 @@ erDiagram
     int presion_diastolica
     varchar contexto_salud
     datetime creado_en
+    datetime fecha_hora_activa "generada"
   }
   ESTIMACIONES {
     bigint id PK
     bigint cita_id UK,FK
     int tiempo_estimado_min
     varchar gravedad
+    varchar gravedad_sugerida
+    int tiempo_sugerido_min
+    varchar origen
+    boolean confirmada
+    bigint confirmada_por_medico_id FK
+    datetime confirmada_en
     datetime creado_en
   }
   TURNOS_SALA_ESPERA {
@@ -383,15 +346,8 @@ Los enumerados (`estado`, `gravedad`, `sexo`) se modelaron como `VARCHAR` con re
 en vez del tipo `ENUM` nativo de MySQL, porque `ENUM` provoca discrepancias con Hibernate al
 ejecutar `ddl-auto=validate`.
 
-Contrato completo de campos entre backend y frontend: [`docs/DTO_CONTRACT.md`](docs/DTO_CONTRACT.md).
+Integridad reforzada en V12: índice único `(medico_id, fecha_hora_activa)` (impide dos citas activas del mismo médico a la misma hora; una cita cancelada libera el horario), CHECK de días y rango de horarios, CHECK de 1–240 min en estimaciones, cédula única.
 
 ## Pruebas de API con Bruno
 
-La colección está versionada en [`backend/bruno/`](backend/bruno). Ábrela con Bruno y selecciona
-el entorno `Local`.
-
-Incluye el flujo de autenticación de los tres roles (el token JWT se guarda automáticamente en una
-variable y se reutiliza en las peticiones protegidas), las operaciones de médicos, citas, estimación
-y sala de espera, y una carpeta `Errores/` con casos de fallo deliberado: `400` recurso inválido,
-`401` credenciales incorrectas, `403` rol sin permiso, `404` ruta inexistente y `422` fallo de
-Bean Validation.
+La colección está en [`backend/bruno/`](backend/bruno) con el entorno `Local`. Incluye el inicio de sesión de los tres roles, médicos, disponibilidad, citas (doble reserva 409, fuera de horario 400), estimación y su confirmación, sala de espera y una carpeta `Errores/` (400, 401, 403, 404, 422, cuenta desactivada). Se ejecuta con `bru run --env Local` sobre una base recién sembrada.

@@ -1,5 +1,6 @@
 package com.saludoax.backend.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.util.List;
 
@@ -23,6 +24,7 @@ public class ActualizarMedicoRequest {
     private String consultorio;
 
     private List<Long> especialidades;
+    @Valid
     private List<HorarioInputDTO> horarios;
 
     public String getNombre() { return nombre; }

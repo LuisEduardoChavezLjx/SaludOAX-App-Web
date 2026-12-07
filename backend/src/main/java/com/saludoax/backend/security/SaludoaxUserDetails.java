@@ -13,10 +13,11 @@ public class SaludoaxUserDetails extends User {
 
     public SaludoaxUserDetails(String username,
                                String password,
+                               boolean habilitado,
                                Collection<? extends GrantedAuthority> authorities,
                                Long usuarioId,
                                LocalDateTime passwordChangedAt) {
-        super(username, password, authorities);
+        super(username, password, habilitado, true, true, true, authorities);
         this.usuarioId = usuarioId;
         this.passwordChangedAt = passwordChangedAt;
     }

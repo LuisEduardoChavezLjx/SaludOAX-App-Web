@@ -5,6 +5,7 @@ import com.saludoax.backend.dto.validacion.PresionDiastolicaValida;
 import com.saludoax.backend.dto.validacion.PresionSistolicaValida;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -35,7 +36,15 @@ public class CitaDTO {
     @PresionDiastolicaValida
     private Integer presionDiastolica;
 
+    @Size(max = 500, message = "El motivo de consulta no puede superar 500 caracteres")
     private String contextoSalud;
+
+    private String gravedad;
+    private Integer tiempoEstimadoMin;
+    private String gravedadSugerida;
+    private Integer tiempoSugeridoMin;
+    private String origen;
+    private Boolean confirmada;
 
     public CitaDTO() {}
 
@@ -83,4 +92,22 @@ public class CitaDTO {
 
     public String getContextoSalud() { return contextoSalud; }
     public void setContextoSalud(String contextoSalud) { this.contextoSalud = contextoSalud; }
+
+    public String getGravedad() { return gravedad; }
+    public void setGravedad(String gravedad) { this.gravedad = gravedad; }
+
+    public Integer getTiempoEstimadoMin() { return tiempoEstimadoMin; }
+    public void setTiempoEstimadoMin(Integer tiempoEstimadoMin) { this.tiempoEstimadoMin = tiempoEstimadoMin; }
+
+    public String getGravedadSugerida() { return gravedadSugerida; }
+    public void setGravedadSugerida(String gravedadSugerida) { this.gravedadSugerida = gravedadSugerida; }
+
+    public Integer getTiempoSugeridoMin() { return tiempoSugeridoMin; }
+    public void setTiempoSugeridoMin(Integer tiempoSugeridoMin) { this.tiempoSugeridoMin = tiempoSugeridoMin; }
+
+    public String getOrigen() { return origen; }
+    public void setOrigen(String origen) { this.origen = origen; }
+
+    public Boolean getConfirmada() { return confirmada; }
+    public void setConfirmada(Boolean confirmada) { this.confirmada = confirmada; }
 }

@@ -9,7 +9,7 @@ function getInitials(name) {
   return name.slice(0, 2).toUpperCase()
 }
 
-export default function Header({ title, subtitle }) {
+export default function Header({ title, subtitle, accion, onAbrirMenu }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
 
@@ -30,11 +30,23 @@ export default function Header({ title, subtitle }) {
   const iniciales = getInitials(nombre)
 
   return (
-      <header className="h-16 shrink-0 bg-white border-b border-line flex items-center justify-between px-8">
-        <div className="flex items-center gap-4 min-w-0">
+      <header className="h-16 shrink-0 bg-white border-b border-line flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+          <button
+              type="button"
+              onClick={onAbrirMenu}
+              className="lg:hidden rounded-lg border border-line p-2 text-muted hover:bg-subtle hover:text-ink"
+              aria-label="Abrir menú"
+              aria-controls="menu-lateral"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className="w-5 h-5">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+            </svg>
+          </button>
           <h1 className="text-lg font-semibold tracking-[-0.01em] truncate">{title}</h1>
-          {subtitle && <span className="text-sm text-muted hidden sm:inline">{subtitle}</span>}
-          {!subtitle && <span className="text-sm text-muted hidden sm:inline capitalize">{hoy}</span>}
+          {subtitle && <span className="text-sm text-muted hidden md:inline truncate">{subtitle}</span>}
+          {!subtitle && <span className="text-sm text-muted hidden md:inline capitalize">{hoy}</span>}
+          {accion && <div className="shrink-0">{accion}</div>}
         </div>
 
         <div className="flex items-center gap-4 shrink-0">

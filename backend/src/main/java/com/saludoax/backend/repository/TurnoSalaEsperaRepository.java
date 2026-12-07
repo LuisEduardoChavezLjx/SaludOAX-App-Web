@@ -1,5 +1,6 @@
 package com.saludoax.backend.repository;
 
+import com.saludoax.backend.model.EstadoTurno;
 import com.saludoax.backend.model.TurnoSalaEspera;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -12,11 +13,13 @@ public interface TurnoSalaEsperaRepository extends JpaRepository<TurnoSalaEspera
 
     Optional<TurnoSalaEspera> findByCitaId(Long citaId);
 
+    boolean existsByCitaMedicoIdAndEstado(Long medicoId, EstadoTurno estado);
+
     String ORDEN_TRIAGE =
             "CASE e.gravedad WHEN 'URGENTE' THEN 0 WHEN 'MODERADA' THEN 1 WHEN 'LEVE' THEN 2 ELSE 3 END, t.hora_llegada";
 
     String SELECT_TURNOS_CON_TRIAGE =
-            "SELECT t.cita_id AS citaId, p.nombre AS pacienteNombre, p.telefono AS pacienteTelefono, " +
+            "SELECT t.cita_id AS citaId, p.nombre AS pacienteNombre, " +
             "t.estado AS estado, e.gravedad AS gravedad, " +
             "ROW_NUMBER() OVER (ORDER BY " + ORDEN_TRIAGE + ") AS posicion, " +
             "CAST(COALESCE(SUM(COALESCE(e.tiempo_estimado_min, 15)) OVER (ORDER BY " + ORDEN_TRIAGE +

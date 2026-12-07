@@ -1,6 +1,8 @@
 package com.saludoax.backend.controller;
 
+import com.saludoax.backend.dto.CambioEstadoRequest;
 import com.saludoax.backend.dto.CitaDTO;
+import com.saludoax.backend.dto.ConfirmacionEstimacionRequest;
 import com.saludoax.backend.dto.EstimacionDTO;
 import com.saludoax.backend.dto.PageResponse;
 import com.saludoax.backend.service.CitaService;
@@ -12,9 +14,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/citas")
@@ -30,9 +35,8 @@ public class CitaController {
         this.salaEsperaService = salaEsperaService;
     }
 
-    // GET /api/citas?page=0&size=10&estado=PENDIENTE
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN','MEDICO')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PageResponse<CitaDTO>> listar(
             @RequestParam(required = false) String estado,
             Pageable pageable) {
@@ -68,11 +72,15 @@ public class CitaController {
 
     @PatchMapping("/{id}/estado")
     @PreAuthorize("hasRole('ADMIN') or @citaService.esParticipante(#id, authentication.name)")
-    public ResponseEntity<CitaDTO> cambiarEstado(@PathVariable Long id, @RequestBody Map<String, String> body) {
-        return ResponseEntity.ok(citaService.cambiarEstado(id, body.get("estado")));
+    public ResponseEntity<CitaDTO> cambiarEstado(@PathVariable Long id,
+                                                 @Valid @RequestBody CambioEstadoRequest request,
+                                                 Authentication authentication) {
+        Set<String> roles = authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .collect(Collectors.toSet());
+        return ResponseEntity.ok(citaService.cambiarEstado(id, request.getEstado(), roles));
     }
 
-    // Consumido por el Flujo B para mostrar tiempo estimado de espera
     @GetMapping("/{id}/posicion-fila")
     @PreAuthorize("hasRole('ADMIN') or @citaService.esParticipante(#id, authentication.name)")
     public ResponseEntity<Map<String, Integer>> posicionEnFila(@PathVariable Long id) {
@@ -89,6 +97,14 @@ public class CitaController {
     @PreAuthorize("hasRole('ADMIN') or @citaService.esParticipante(#id, authentication.name)")
     public ResponseEntity<EstimacionDTO> obtenerEstimacion(@PathVariable Long id) {
         return ResponseEntity.ok(estimacionService.obtenerPorCita(id));
+    }
+
+    @PutMapping("/{id}/estimacion/confirmacion")
+    @PreAuthorize("hasRole('ADMIN') or @citaService.esMedicoDeLaCita(#id, authentication.name)")
+    public ResponseEntity<EstimacionDTO> confirmarEstimacion(@PathVariable Long id,
+                                                             @Valid @RequestBody ConfirmacionEstimacionRequest request,
+                                                             Authentication authentication) {
+        return ResponseEntity.ok(estimacionService.confirmar(id, request, authentication.getName()));
     }
 
     @PostMapping("/{id}/turno/iniciar")

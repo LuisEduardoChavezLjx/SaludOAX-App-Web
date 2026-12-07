@@ -10,6 +10,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class EstimacionValidadorClinico {
 
+    public static final int TIEMPO_MINIMO_MIN = 1;
+    public static final int TIEMPO_MAXIMO_MIN = 240;
+
     private static final Logger log = LoggerFactory.getLogger(EstimacionValidadorClinico.class);
 
     private final FallbackEstimacionService fallbackEstimacionService;
@@ -19,6 +22,12 @@ public class EstimacionValidadorClinico {
     }
 
     public EstimacionResultado validar(EstimacionResultado resultadoIA, Cita cita) {
+        Integer tiempo = resultadoIA.getTiempoEstimadoMin();
+        if (tiempo == null || tiempo < TIEMPO_MINIMO_MIN || tiempo > TIEMPO_MAXIMO_MIN) {
+            log.warn("IA devolvio un tiempo fuera de rango ({}) para la cita {}, se aplica el resultado determinista",
+                    tiempo, cita.getId());
+            return fallbackEstimacionService.estimar(cita);
+        }
         Gravedad gravedadMinima = fallbackEstimacionService.calcularGravedad(cita);
         if (resultadoIA.getGravedad().ordinal() < gravedadMinima.ordinal()) {
             log.warn("IA subestimo la gravedad (devolvio {}, criterio clinico exige minimo {}) para la cita {}, " +

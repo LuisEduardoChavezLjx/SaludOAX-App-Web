@@ -1,0 +1,32 @@
+meta {
+  name: Doble Reserva 409
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/citas
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenPaciente}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "medicoId": 1,
+    "fechaHora": "{{fechaFutura}}"
+  }
+}
+
+tests {
+  test("status is 409", function() {
+    expect(res.getStatus()).to.equal(409);
+  });
+  test("mensaje de horario ocupado", function() {
+    expect(res.body.mensaje).to.equal("El horario seleccionado ya esta ocupado");
+  });
+}

@@ -18,6 +18,9 @@ import java.util.Map;
 @RequestMapping("/api/auth")
 public class AuthController {
 
+    public static final String MENSAJE_RECUPERACION =
+            "Si el correo esta registrado, recibiras un enlace para restablecer tu contrasena";
+
     private final AuthService authService;
 
     public AuthController(AuthService authService) {
@@ -44,12 +47,8 @@ public class AuthController {
 
     @PostMapping("/recuperar")
     public ResponseEntity<Map<String, String>> recuperar(@Valid @RequestBody RecuperarRequest request) {
-        boolean encontrado = authService.solicitarRecuperacion(request.getEmail());
-        if (encontrado) {
-            return ResponseEntity.ok(Map.of("mensaje", "Correo enviado, revisa tu bandeja de entrada o spam"));
-        }
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(Map.of("mensaje", "Usuario no encontrado en el sistema"));
+        authService.solicitarRecuperacion(request.getEmail());
+        return ResponseEntity.ok(Map.of("mensaje", MENSAJE_RECUPERACION));
     }
 
     @PostMapping("/restablecer")

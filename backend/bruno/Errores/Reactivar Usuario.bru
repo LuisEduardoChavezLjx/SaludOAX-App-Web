@@ -1,0 +1,21 @@
+meta {
+  name: Reactivar Usuario
+  type: http
+  seq: 10
+}
+
+patch {
+  url: {{baseUrl}}/api/admin/usuarios/{{usuarioDesactivarId}}/reactivar
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenAdmin}}
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

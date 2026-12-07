@@ -13,6 +13,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     Optional<Usuario> findByEmail(String email);
     boolean existsByEmail(String email);
 
+    boolean existsByRolNombre(String nombreRol);
+
     @Query("SELECT u FROM Usuario u WHERE " +
            "(:busqueda IS NULL OR u.nombre LIKE %:busqueda% OR u.email LIKE %:busqueda%) AND " +
            "(:rol IS NULL OR u.rol.nombre = :rol) AND " +

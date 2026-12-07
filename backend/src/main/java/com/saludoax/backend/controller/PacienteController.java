@@ -27,10 +27,8 @@ public class PacienteController {
         this.usuarioRepository = usuarioRepository;
     }
 
-    // Paginacion y filtro reales del lado del servidor:
-    // GET /api/pacientes?page=0&size=10&nombre=juan
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN','MEDICO')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PageResponse<PacienteDTO>> listar(
             @RequestParam(required = false) String nombre,
             Pageable pageable) {
@@ -38,7 +36,8 @@ public class PacienteController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','MEDICO') or @pacienteService.esPropietario(#id, authentication.name)")
+    @PreAuthorize("hasRole('ADMIN') or @pacienteService.esPropietario(#id, authentication.name) "
+            + "or (hasRole('MEDICO') and @pacienteService.esPacienteDeMedico(#id, authentication.name))")
     public ResponseEntity<PacienteDTO> obtener(@PathVariable Long id) {
         return ResponseEntity.ok(pacienteService.obtener(id));
     }

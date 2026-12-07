@@ -77,46 +77,70 @@ const rolNav = {
     ADMIN: NAV_ADMIN,
 }
 
-export default function Sidebar({ rol }) {
+export default function Sidebar({ rol, abierto = false, onCerrar = () => {} }) {
     const items = rolNav[rol] || []
     const label = rolLabels[rol] || ''
 
     return (
-        <aside className="w-64 shrink-0 bg-brand-900 text-white flex flex-col min-h-screen">
-            <div className="h-16 flex items-center gap-3 px-5 border-b border-white/10 shrink-0">
-        <span className="w-9 h-9 rounded-lg bg-brand-700 flex items-center justify-center text-white shrink-0">
-          <svg viewBox="0 0 32 32" className="w-5 h-5" fill="none" aria-hidden="true">
-            <path d="M13 4h6v9h9v6h-9v9h-6v-9H4v-6h9V4z" fill="currentColor" opacity=".28" />
-            <path d="M4 16h5l3-6 4 12 3-6h9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </span>
-                <span className="text-base font-semibold tracking-tight">SaludOAX</span>
-            </div>
-
-            <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-                <p className="px-3 pt-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">{label}</p>
-                {items.map((item) => (
-                    <NavLink
-                        key={item.to}
-                        to={item.to}
-                        end
-                        className={({ isActive }) =>
-                            `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors duration-150 ${
-                                isActive
-                                    ? 'font-semibold bg-white/15 text-white'
-                                    : 'font-medium text-white/70 hover:bg-white/10 hover:text-white'
-                            }`
-                        }
+        <>
+            <div
+                className={`fixed inset-0 z-30 bg-ink/50 lg:hidden ${abierto ? 'block' : 'hidden'}`}
+                onClick={onCerrar}
+                aria-hidden="true"
+            />
+            <aside
+                id="menu-lateral"
+                className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 bg-brand-900 text-white flex flex-col min-h-screen transform transition-transform duration-200 lg:static lg:translate-x-0 ${
+                    abierto ? 'translate-x-0' : '-translate-x-full'
+                }`}
+                aria-label="Menú principal"
+            >
+                <div className="h-16 flex items-center gap-3 px-5 border-b border-white/10 shrink-0">
+                    <span className="w-9 h-9 rounded-lg bg-brand-700 flex items-center justify-center text-white shrink-0">
+                        <svg viewBox="0 0 32 32" className="w-5 h-5" fill="none" aria-hidden="true">
+                            <path d="M13 4h6v9h9v6h-9v9h-6v-9H4v-6h9V4z" fill="currentColor" opacity=".28" />
+                            <path d="M4 16h5l3-6 4 12 3-6h9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                    </span>
+                    <span className="text-base font-semibold tracking-tight flex-1">SaludOAX</span>
+                    <button
+                        type="button"
+                        onClick={onCerrar}
+                        className="lg:hidden rounded-lg p-1.5 text-white/70 hover:bg-white/10 hover:text-white"
+                        aria-label="Cerrar menú"
                     >
-                        <item.icon className="w-5 h-5 shrink-0" />
-                        {item.label}
-                    </NavLink>
-                ))}
-            </nav>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className="w-5 h-5">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
 
-            <div className="p-3 border-t border-white/10 shrink-0">
-                <p className="px-3 py-2 text-xs text-white/50 leading-4">Centro de Salud Comunitario</p>
-            </div>
-        </aside>
+                <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+                    <p className="px-3 pt-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">{label}</p>
+                    {items.map((item) => (
+                        <NavLink
+                            key={item.to}
+                            to={item.to}
+                            end
+                            onClick={onCerrar}
+                            className={({ isActive }) =>
+                                `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors duration-150 ${
+                                    isActive
+                                        ? 'font-semibold bg-white/15 text-white'
+                                        : 'font-medium text-white/70 hover:bg-white/10 hover:text-white'
+                                }`
+                            }
+                        >
+                            <item.icon className="w-5 h-5 shrink-0" />
+                            {item.label}
+                        </NavLink>
+                    ))}
+                </nav>
+
+                <div className="p-3 border-t border-white/10 shrink-0">
+                    <p className="px-3 py-2 text-xs text-white/50 leading-4">Centro de Salud Comunitario</p>
+                </div>
+            </aside>
+        </>
     )
 }

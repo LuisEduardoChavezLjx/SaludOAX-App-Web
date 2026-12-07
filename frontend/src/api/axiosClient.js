@@ -1,10 +1,11 @@
 import axios from 'axios'
 
+export const EVENTO_AVISO = 'saludoax:aviso'
+
 const axiosClient = axios.create({
     baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api',
 })
 
-// Adjunta el JWT en cada peticion protegida
 axiosClient.interceptors.request.use((config) => {
     const token = localStorage.getItem('saludoax_token')
     if (token) {
@@ -13,17 +14,23 @@ axiosClient.interceptors.request.use((config) => {
     return config
 })
 
-// Si el token expira o es invalido, cierra sesion y redirige a login
-axiosClient.interceptors.response.use(
-    (response) => response,
-    (error) => {
-        if (error.response && error.response.status === 401) {
-            localStorage.removeItem('saludoax_token')
-            localStorage.removeItem('saludoax_user')
+export function manejarErrorRespuesta(error) {
+    const estado = error.response?.status
+    const url = error.config?.url || ''
+    const mensaje = error.response?.data?.mensaje
+
+    if (estado === 401 && !url.includes('/auth/login')) {
+        localStorage.removeItem('saludoax_token')
+        localStorage.removeItem('saludoax_user')
+        if (window.location.pathname !== '/login') {
             window.location.href = '/login'
         }
-        return Promise.reject(error)
+    } else if ((estado === 403 || estado === 409) && mensaje && !url.includes('/auth/')) {
+        window.dispatchEvent(new CustomEvent(EVENTO_AVISO, { detail: { estado, mensaje } }))
     }
-)
+    return Promise.reject(error)
+}
+
+axiosClient.interceptors.response.use((response) => response, manejarErrorRespuesta)
 
 export default axiosClient

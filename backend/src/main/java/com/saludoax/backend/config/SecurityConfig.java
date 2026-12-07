@@ -2,6 +2,7 @@ package com.saludoax.backend.config;
 
 import com.saludoax.backend.security.CustomUserDetailsService;
 import com.saludoax.backend.security.JwtAuthFilter;
+import com.saludoax.backend.security.RespuestaSeguridadJson;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -28,10 +29,13 @@ public class SecurityConfig {
 
     private final CustomUserDetailsService userDetailsService;
     private final JwtAuthFilter jwtAuthFilter;
+    private final RespuestaSeguridadJson respuestaSeguridadJson;
 
-    public SecurityConfig(CustomUserDetailsService userDetailsService, JwtAuthFilter jwtAuthFilter) {
+    public SecurityConfig(CustomUserDetailsService userDetailsService, JwtAuthFilter jwtAuthFilter,
+                          RespuestaSeguridadJson respuestaSeguridadJson) {
         this.userDetailsService = userDetailsService;
         this.jwtAuthFilter = jwtAuthFilter;
+        this.respuestaSeguridadJson = respuestaSeguridadJson;
     }
 
     @Bean
@@ -75,6 +79,10 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/**").permitAll()
                 .anyRequest().authenticated()
+            )
+            .exceptionHandling(ex -> ex
+                .authenticationEntryPoint(respuestaSeguridadJson)
+                .accessDeniedHandler(respuestaSeguridadJson)
             )
             .authenticationProvider(authenticationProvider())
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

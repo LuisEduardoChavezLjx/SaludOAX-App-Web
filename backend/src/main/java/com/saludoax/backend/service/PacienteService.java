@@ -4,6 +4,7 @@ import com.saludoax.backend.dto.PacienteDTO;
 import com.saludoax.backend.dto.TurnoResponseDTO;
 import com.saludoax.backend.dto.TurnoSalaEsperaDTO;
 import com.saludoax.backend.dto.UltimosVitalesDTO;
+import com.saludoax.backend.exception.ConflictoException;
 import com.saludoax.backend.model.Cita;
 import com.saludoax.backend.model.EstadoCita;
 import com.saludoax.backend.model.Paciente;
@@ -79,9 +80,13 @@ public class PacienteService {
         return toDTO(paciente);
     }
 
+    @Transactional
     public void eliminar(Long id) {
         if (!pacienteRepository.existsById(id)) {
             throw new IllegalArgumentException("Paciente no encontrado");
+        }
+        if (citaRepository.existsByPacienteId(id)) {
+            throw new ConflictoException("El paciente tiene citas registradas y no puede eliminarse");
         }
         pacienteRepository.deleteById(id);
     }
@@ -102,6 +107,12 @@ public class PacienteService {
     public boolean esPropietario(Long pacienteId, String email) {
         return pacienteId != null && email != null
                 && pacienteRepository.existsByIdAndUsuarioEmail(pacienteId, email);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean esPacienteDeMedico(Long pacienteId, String emailMedico) {
+        return pacienteId != null && emailMedico != null
+                && citaRepository.existsByPacienteIdAndMedicoUsuarioEmail(pacienteId, emailMedico);
     }
 
     public PacienteDTO buscarPorUsuarioId(Long usuarioId) {

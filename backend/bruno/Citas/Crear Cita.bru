@@ -16,8 +16,20 @@ headers {
 }
 
 script:pre-request {
-  const enDosDias = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
-  bru.setVar("fechaFutura", enDosDias.toISOString().slice(0, 19));
+  const pad = (n) => String(n).padStart(2, "0");
+  const lunes = new Date();
+  lunes.setHours(0, 0, 0, 0);
+  const diasHastaLunes = ((8 - lunes.getDay()) % 7) || 7;
+  lunes.setDate(lunes.getDate() + diasHastaLunes + 7 * (1 + Math.floor(Math.random() * 40)));
+  const minutos = 8 * 60 + 30 * Math.floor(Math.random() * 12);
+  const fecha = `${lunes.getFullYear()}-${pad(lunes.getMonth() + 1)}-${pad(lunes.getDate())}`;
+  const hora = `${pad(Math.floor(minutos / 60))}:${pad(minutos % 60)}`;
+  const domingo = new Date(lunes);
+  domingo.setDate(lunes.getDate() - 1);
+  bru.setVar("fechaLunes", fecha);
+  bru.setVar("horaCita", hora);
+  bru.setVar("fechaFutura", `${fecha}T${hora}:00`);
+  bru.setVar("fechaDomingo", `${domingo.getFullYear()}-${pad(domingo.getMonth() + 1)}-${pad(domingo.getDate())}T09:00:00`);
 }
 
 body:json {
@@ -40,7 +52,8 @@ tests {
   test("status is 201", function() {
     expect(res.getStatus()).to.equal(201);
   });
-  test("cita creada en estado PENDIENTE", function() {
+  test("cita creada en estado PENDIENTE dentro de la agenda", function() {
     expect(res.body.estado).to.equal("PENDIENTE");
+    expect(res.body.fechaHora).to.equal(bru.getVar("fechaFutura"));
   });
 }

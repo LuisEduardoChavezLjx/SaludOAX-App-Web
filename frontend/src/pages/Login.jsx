@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { LogoMarca } from '../componentes/comunes/LogoMarca';
+import { LogoMarca } from '../components/LogoMarca';
 import { validarFormularioAcceso, tieneErrores } from '../utilidades/validaciones';
 
 export default function Login() {

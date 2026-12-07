@@ -27,6 +27,7 @@ public class CustomUserDetailsService implements UserDetailsService {
         return new SaludoaxUserDetails(
                 usuario.getEmail(),
                 usuario.getPasswordHash(),
+                Boolean.TRUE.equals(usuario.getActivo()),
                 List.of(new SimpleGrantedAuthority("ROLE_" + usuario.getRol().getNombre())),
                 usuario.getId(),
                 usuario.getPasswordChangedAt()

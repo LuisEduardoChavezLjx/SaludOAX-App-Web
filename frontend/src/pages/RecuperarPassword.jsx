@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import axiosClient from '../api/axiosClient';
-import { LogoMarca } from '../componentes/comunes/LogoMarca';
+import { LogoMarca } from '../components/LogoMarca';
 
 export default function RecuperarPassword() {
   const [email, setEmail] = useState('');

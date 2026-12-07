@@ -1,0 +1,21 @@
+meta {
+  name: 401 - Sin Token
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/pacientes/mi-perfil
+  body: none
+  auth: none
+}
+
+tests {
+  test("status is 401", function() {
+    expect(res.getStatus()).to.equal(401);
+  });
+  test("cuerpo JSON uniforme", function() {
+    expect(res.body.status).to.equal(401);
+    expect(res.body.mensaje).to.be.a("string");
+  });
+}

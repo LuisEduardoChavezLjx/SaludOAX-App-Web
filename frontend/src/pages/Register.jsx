@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { LogoMarca } from '../componentes/comunes/LogoMarca';
+import { LogoMarca } from '../components/LogoMarca';
 
 const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const REGLAS_PASSWORD = [

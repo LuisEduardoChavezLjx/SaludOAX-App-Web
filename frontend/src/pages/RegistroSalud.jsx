@@ -24,6 +24,7 @@ export default function RegistroSalud() {
   const [submitting, setSubmitting] = useState(false)
   const [editando, setEditando] = useState(false)
   const [perfilId, setPerfilId] = useState(null)
+  const [vitalesPerfil, setVitalesPerfil] = useState({ pesoKg: null, presionSistolica: null, presionDiastolica: null })
 
   useEffect(() => {
     Promise.all([
@@ -31,6 +32,11 @@ export default function RegistroSalud() {
         .then((perfil) => {
           setEditando(true)
           setPerfilId(perfil.id)
+          setVitalesPerfil({
+            pesoKg: perfil.pesoKg ?? null,
+            presionSistolica: perfil.presionSistolica ?? null,
+            presionDiastolica: perfil.presionDiastolica ?? null,
+          })
           setForm({
             nombre: perfil.nombre || '',
             telefono: perfil.telefono || '',
@@ -80,9 +86,9 @@ export default function RegistroSalud() {
         telefono: form.telefono || null,
         fechaNacimiento: form.fechaNacimiento || null,
         sexo: form.sexo || null,
-        pesoKg: null,
-        presionSistolica: null,
-        presionDiastolica: null,
+        pesoKg: vitalesPerfil.pesoKg,
+        presionSistolica: vitalesPerfil.presionSistolica,
+        presionDiastolica: vitalesPerfil.presionDiastolica,
         contextoSalud: form.contextoSalud,
       }
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import axiosClient from '../api/axiosClient';
-import { LogoMarca } from '../componentes/comunes/LogoMarca';
+import { LogoMarca } from '../components/LogoMarca';
 
 const REGLAS_PASSWORD = [
   { texto: 'Mínimo 8 caracteres', test: (p) => p.length >= 8 },

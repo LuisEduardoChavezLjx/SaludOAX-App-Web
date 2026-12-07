@@ -1,0 +1,35 @@
+meta {
+  name: Disponibilidad
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/medicos/1/disponibilidad?fecha={{fechaLunes}}
+  body: none
+  auth: none
+}
+
+params:query {
+  fecha: {{fechaLunes}}
+}
+
+headers {
+  Authorization: Bearer {{tokenPaciente}}
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("lista franjas de 30 minutos", function() {
+    expect(res.body).to.be.an("array").that.is.not.empty;
+    expect(res.body[0]).to.have.property("hora");
+    expect(res.body[0]).to.have.property("disponible");
+  });
+  test("la franja reservada aparece ocupada", function() {
+    const reservada = res.body.find((f) => f.hora === bru.getVar("horaCita"));
+    expect(reservada).to.exist;
+    expect(reservada.disponible).to.equal(false);
+  });
+}

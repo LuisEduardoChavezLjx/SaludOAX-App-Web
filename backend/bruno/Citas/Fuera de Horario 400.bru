@@ -1,0 +1,32 @@
+meta {
+  name: Fuera de Horario 400
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/citas
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenPaciente}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "medicoId": 1,
+    "fechaHora": "{{fechaDomingo}}"
+  }
+}
+
+tests {
+  test("status is 400", function() {
+    expect(res.getStatus()).to.equal(400);
+  });
+  test("mensaje de agenda", function() {
+    expect(res.body.mensaje).to.equal("Horario fuera de la agenda del medico");
+  });
+}

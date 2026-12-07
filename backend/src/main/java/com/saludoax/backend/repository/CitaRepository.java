@@ -33,6 +33,15 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
 
     Optional<Cita> findFirstByPacienteIdAndEstadoInOrderByFechaHoraAsc(Long pacienteId, List<EstadoCita> estados);
 
+    boolean existsByMedicoIdAndFechaHoraAndEstadoNot(Long medicoId, LocalDateTime fechaHora, EstadoCita estado);
+
+    List<Cita> findByMedicoIdAndFechaHoraBetweenAndEstadoNot(Long medicoId, LocalDateTime desde,
+                                                              LocalDateTime hasta, EstadoCita estado);
+
+    boolean existsByPacienteIdAndMedicoUsuarioEmail(Long pacienteId, String email);
+
+    boolean existsByPacienteId(Long pacienteId);
+
     @Query("SELECT c FROM Cita c JOIN FETCH c.paciente WHERE c.id = :id")
     Optional<Cita> findByIdConPaciente(@Param("id") Long id);
 }
