@@ -67,8 +67,8 @@ export function contraste(hexA, hexB) {
 async function parejasAdicionales() {
   const adicionales = []
   try {
-    const { PALETA_ESPECIALIDADES } = await import('../src/utilidades/paletaEspecialidades.js')
-    for (const p of PALETA_ESPECIALIDADES) {
+    const { TODAS_LAS_PALETAS_ESPECIALIDAD } = await import('../src/utilidades/paletaEspecialidades.js')
+    for (const p of TODAS_LAS_PALETAS_ESPECIALIDAD) {
       adicionales.push([`especialidad ${p.nombre}`, p.texto, p.fondo, AA_TEXTO])
     }
   } catch (error) {
