@@ -126,6 +126,9 @@ export default function MisCitas() {
                       })}
                     </span>
                   </div>
+                  {cita.estado === 'CANCELADA' && cita.motivoCancelacion && (
+                    <p className="mt-1 text-sm text-texto">Motivo: {cita.motivoCancelacion}</p>
+                  )}
                 </div>
               </div>
 

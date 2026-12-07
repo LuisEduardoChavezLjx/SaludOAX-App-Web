@@ -38,6 +38,12 @@ public class Cita {
     @Column(name = "contexto_salud", length = 500)
     private String contextoSalud;
 
+    @Column(name = "motivo_cancelacion", length = 255)
+    private String motivoCancelacion;
+
+    @Column(name = "cancelada_en")
+    private LocalDateTime canceladaEn;
+
     @Column(name = "creado_en", nullable = false, updatable = false)
     private LocalDateTime creadoEn = LocalDateTime.now();
 
@@ -69,6 +75,12 @@ public class Cita {
 
     public String getContextoSalud() { return contextoSalud; }
     public void setContextoSalud(String contextoSalud) { this.contextoSalud = contextoSalud; }
+
+    public String getMotivoCancelacion() { return motivoCancelacion; }
+    public void setMotivoCancelacion(String motivoCancelacion) { this.motivoCancelacion = motivoCancelacion; }
+
+    public LocalDateTime getCanceladaEn() { return canceladaEn; }
+    public void setCanceladaEn(LocalDateTime canceladaEn) { this.canceladaEn = canceladaEn; }
 
     public LocalDateTime getCreadoEn() { return creadoEn; }
     public void setCreadoEn(LocalDateTime creadoEn) { this.creadoEn = creadoEn; }

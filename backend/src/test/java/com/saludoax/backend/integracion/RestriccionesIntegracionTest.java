@@ -24,7 +24,7 @@ class RestriccionesIntegracionTest extends IntegracionBase {
     @Test
     void flywayAplicoTodasLasMigraciones() {
         assertThat(jdbc.queryForObject("SELECT MAX(CAST(version AS UNSIGNED)) FROM flyway_schema_history WHERE success = 1",
-                Integer.class)).isEqualTo(13);
+                Integer.class)).isEqualTo(14);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.statistics "
                 + "WHERE table_schema = DATABASE() AND index_name = 'idx_usuarios_email'", Integer.class)).isZero();
     }

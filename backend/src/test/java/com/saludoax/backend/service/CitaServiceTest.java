@@ -91,7 +91,7 @@ class CitaServiceTest {
     private CitaService servicioCon(Clock reloj) {
         return new CitaService(citaRepository, pacienteRepository, medicoRepository,
                 mock(UsuarioRepository.class), horarioRepository, estimacionRepository, salaEsperaService,
-                reloj, 15);
+                reloj, 15, 24);
     }
 
     private void agendaDeHoyPorLaTarde() {
@@ -371,5 +371,56 @@ class CitaServiceTest {
         agendaDeHoyPorLaTarde();
 
         assertThat(servicio.disponibilidad(1L, lunes)).hasSize(12 + 4);
+    }
+
+    private Cita citaVencida(Long id, EstadoCita estado) {
+        Cita cita = new Cita();
+        cita.setId(id);
+        cita.setPaciente(paciente);
+        cita.setMedico(medico);
+        cita.setFechaHora(LocalDateTime.now(DatosPrueba.RELOJ).minusHours(25));
+        cita.setEstado(estado);
+        return cita;
+    }
+
+    @Test
+    void cancelaAutomaticamenteLasCitasSinAtenderDeHaceMasDe24Horas() {
+        Cita pendiente = citaVencida(31L, EstadoCita.PENDIENTE);
+        Cita confirmada = citaVencida(32L, EstadoCita.CONFIRMADA);
+        LocalDateTime ahora = LocalDateTime.now(DatosPrueba.RELOJ);
+        when(citaRepository.buscarVencidasSinAtender(eq(ahora.minusHours(24)), any(), any()))
+                .thenReturn(List.of(pendiente, confirmada));
+
+        assertThat(servicio.cancelarCitasVencidas()).isEqualTo(2);
+
+        for (Cita cita : List.of(pendiente, confirmada)) {
+            assertThat(cita.getEstado()).isEqualTo(EstadoCita.CANCELADA);
+            assertThat(cita.getMotivoCancelacion()).isEqualTo("Cancelada automáticamente por no haberse presentado a la cita");
+            assertThat(cita.getCanceladaEn()).isEqualTo(ahora);
+        }
+        verify(salaEsperaService).retirarTurnoEnEspera(31L);
+        verify(salaEsperaService).retirarTurnoEnEspera(32L);
+        verify(citaRepository).saveAll(List.of(pendiente, confirmada));
+    }
+
+    @Test
+    void cancelacionAutomaticaSoloPideEstadosSinAtenderYSinTurnoActivo() {
+        when(citaRepository.buscarVencidasSinAtender(any(), any(), any())).thenReturn(List.of());
+
+        assertThat(servicio.cancelarCitasVencidas()).isZero();
+
+        verify(citaRepository).buscarVencidasSinAtender(LocalDateTime.now(DatosPrueba.RELOJ).minusHours(24),
+                List.of(EstadoCita.PENDIENTE, EstadoCita.CONFIRMADA),
+                List.of(com.saludoax.backend.model.EstadoTurno.ESPERANDO, com.saludoax.backend.model.EstadoTurno.EN_CONSULTA));
+    }
+
+    @Test
+    void cancelacionManualRegistraLaFecha() {
+        Cita cita = citaEnEstado(EstadoCita.PENDIENTE);
+
+        servicio.cambiarEstado(20L, EstadoCita.CANCELADA, PACIENTE);
+
+        assertThat(cita.getCanceladaEn()).isEqualTo(LocalDateTime.now(DatosPrueba.RELOJ));
+        assertThat(cita.getMotivoCancelacion()).isNull();
     }
 }

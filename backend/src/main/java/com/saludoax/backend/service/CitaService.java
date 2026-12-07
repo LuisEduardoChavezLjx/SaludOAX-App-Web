@@ -5,6 +5,7 @@ import com.saludoax.backend.dto.FranjaDisponibleDTO;
 import com.saludoax.backend.exception.ConflictoException;
 import com.saludoax.backend.model.Cita;
 import com.saludoax.backend.model.EstadoCita;
+import com.saludoax.backend.model.EstadoTurno;
 import com.saludoax.backend.model.Estimacion;
 import com.saludoax.backend.model.HorarioMedico;
 import com.saludoax.backend.model.Medico;
@@ -16,6 +17,8 @@ import com.saludoax.backend.repository.HorarioMedicoRepository;
 import com.saludoax.backend.repository.MedicoRepository;
 import com.saludoax.backend.repository.PacienteRepository;
 import com.saludoax.backend.repository.UsuarioRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -43,6 +46,13 @@ import java.util.stream.Collectors;
 public class CitaService {
 
     public static final int DURACION_FRANJA_MIN = 30;
+
+    public static final String MOTIVO_CANCELACION_AUTOMATICA =
+            "Cancelada automáticamente por no haberse presentado a la cita";
+
+    private static final List<EstadoCita> ESTADOS_SIN_ATENDER = List.of(EstadoCita.PENDIENTE, EstadoCita.CONFIRMADA);
+    private static final List<EstadoTurno> ESTADOS_TURNO_ACTIVO = List.of(EstadoTurno.ESPERANDO, EstadoTurno.EN_CONSULTA);
+    private static final Logger log = LoggerFactory.getLogger(CitaService.class);
 
     public static final String ROL_ADMIN = "ROLE_ADMIN";
     public static final String ROL_MEDICO = "ROLE_MEDICO";
@@ -74,12 +84,14 @@ public class CitaService {
     private final SalaEsperaService salaEsperaService;
     private final Clock reloj;
     private final int minutosAnticipacionMinima;
+    private final int horasCancelacionAutomatica;
 
     public CitaService(CitaRepository citaRepository, PacienteRepository pacienteRepository,
                        MedicoRepository medicoRepository, UsuarioRepository usuarioRepository,
                        HorarioMedicoRepository horarioMedicoRepository, EstimacionRepository estimacionRepository,
                        SalaEsperaService salaEsperaService, Clock reloj,
-                       @Value("${app.citas.minutos-anticipacion-minima:15}") int minutosAnticipacionMinima) {
+                       @Value("${app.citas.minutos-anticipacion-minima:15}") int minutosAnticipacionMinima,
+                       @Value("${app.citas.horas-cancelacion-automatica:24}") int horasCancelacionAutomatica) {
         this.citaRepository = citaRepository;
         this.pacienteRepository = pacienteRepository;
         this.medicoRepository = medicoRepository;
@@ -89,6 +101,7 @@ public class CitaService {
         this.salaEsperaService = salaEsperaService;
         this.reloj = reloj;
         this.minutosAnticipacionMinima = minutosAnticipacionMinima;
+        this.horasCancelacionAutomatica = horasCancelacionAutomatica;
     }
 
     public LocalDateTime primerHorarioPermitido() {
@@ -215,11 +228,33 @@ public class CitaService {
         }
 
         cita.setEstado(nuevoEstado);
+        if (nuevoEstado == EstadoCita.CANCELADA) {
+            cita.setCanceladaEn(LocalDateTime.now(reloj));
+        }
         citaRepository.save(cita);
         if (nuevoEstado == EstadoCita.CANCELADA) {
             salaEsperaService.retirarTurnoEnEspera(id);
         }
         return toDTO(cita, estimacionRepository.findByCitaId(id).orElse(null));
+    }
+
+    @Transactional
+    public int cancelarCitasVencidas() {
+        LocalDateTime ahora = LocalDateTime.now(reloj);
+        LocalDateTime limite = ahora.minusHours(horasCancelacionAutomatica);
+        List<Cita> vencidas = citaRepository.buscarVencidasSinAtender(limite, ESTADOS_SIN_ATENDER, ESTADOS_TURNO_ACTIVO)
+                .stream()
+                .filter(c -> TRANSICIONES.get(c.getEstado()).contains(EstadoCita.CANCELADA))
+                .toList();
+        for (Cita cita : vencidas) {
+            cita.setEstado(EstadoCita.CANCELADA);
+            cita.setMotivoCancelacion(MOTIVO_CANCELACION_AUTOMATICA);
+            cita.setCanceladaEn(ahora);
+            salaEsperaService.retirarTurnoEnEspera(cita.getId());
+        }
+        citaRepository.saveAll(vencidas);
+        log.info("Cancelacion automatica: {} cita(s) sin atender con fecha anterior a {}", vencidas.size(), limite);
+        return vencidas.size();
     }
 
     public int posicionEnFila(Long citaId) {
@@ -292,6 +327,8 @@ public class CitaService {
             dto.setOrigen(e.getOrigen().name());
             dto.setConfirmada(e.getConfirmada());
         }
+        dto.setMotivoCancelacion(c.getMotivoCancelacion());
+        dto.setCanceladaEn(c.getCanceladaEn());
         return dto;
     }
 }

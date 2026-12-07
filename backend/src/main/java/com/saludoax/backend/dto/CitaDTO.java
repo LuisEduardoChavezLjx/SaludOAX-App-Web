@@ -43,6 +43,8 @@ public class CitaDTO {
     private Integer tiempoSugeridoMin;
     private String origen;
     private Boolean confirmada;
+    private String motivoCancelacion;
+    private LocalDateTime canceladaEn;
 
     public CitaDTO() {}
 
@@ -108,4 +110,10 @@ public class CitaDTO {
 
     public Boolean getConfirmada() { return confirmada; }
     public void setConfirmada(Boolean confirmada) { this.confirmada = confirmada; }
+
+    public String getMotivoCancelacion() { return motivoCancelacion; }
+    public void setMotivoCancelacion(String motivoCancelacion) { this.motivoCancelacion = motivoCancelacion; }
+
+    public LocalDateTime getCanceladaEn() { return canceladaEn; }
+    public void setCanceladaEn(LocalDateTime canceladaEn) { this.canceladaEn = canceladaEn; }
 }

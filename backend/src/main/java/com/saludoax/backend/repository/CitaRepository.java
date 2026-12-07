@@ -2,6 +2,7 @@ package com.saludoax.backend.repository;
 
 import com.saludoax.backend.model.Cita;
 import com.saludoax.backend.model.EstadoCita;
+import com.saludoax.backend.model.EstadoTurno;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -41,6 +42,12 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
     boolean existsByPacienteIdAndMedicoUsuarioEmail(Long pacienteId, String email);
 
     boolean existsByPacienteId(Long pacienteId);
+
+    @Query("SELECT c FROM Cita c WHERE c.estado IN :estados AND c.fechaHora < :limite " +
+           "AND NOT EXISTS (SELECT t FROM TurnoSalaEspera t WHERE t.cita = c AND t.estado IN :estadosTurno)")
+    List<Cita> buscarVencidasSinAtender(@Param("limite") LocalDateTime limite,
+                                        @Param("estados") List<EstadoCita> estados,
+                                        @Param("estadosTurno") List<EstadoTurno> estadosTurno);
 
     @Query("SELECT c FROM Cita c JOIN FETCH c.paciente WHERE c.id = :id")
     Optional<Cita> findByIdConPaciente(@Param("id") Long id);
