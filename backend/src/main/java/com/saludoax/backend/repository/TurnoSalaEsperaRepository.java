@@ -16,7 +16,8 @@ public interface TurnoSalaEsperaRepository extends JpaRepository<TurnoSalaEspera
     boolean existsByCitaMedicoIdAndEstado(Long medicoId, EstadoTurno estado);
 
     String ORDEN_TRIAGE =
-            "CASE e.gravedad WHEN 'URGENTE' THEN 0 WHEN 'MODERADA' THEN 1 WHEN 'LEVE' THEN 2 ELSE 3 END, t.hora_llegada";
+            "CASE e.gravedad WHEN 'ROJO' THEN 1 WHEN 'NARANJA' THEN 2 WHEN 'AMARILLO' THEN 3 " +
+            "WHEN 'VERDE' THEN 4 WHEN 'AZUL' THEN 5 ELSE 6 END, t.hora_llegada, t.id";
 
     String SELECT_TURNOS_CON_TRIAGE =
             "SELECT t.cita_id AS citaId, p.nombre AS pacienteNombre, " +

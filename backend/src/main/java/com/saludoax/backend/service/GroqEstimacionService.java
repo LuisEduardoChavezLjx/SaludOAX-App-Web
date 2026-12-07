@@ -14,10 +14,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
 import java.net.http.HttpClient;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
@@ -29,22 +31,32 @@ public class GroqEstimacionService implements IAEstimacionService {
     private static final Duration RESPUESTA_TIMEOUT = Duration.ofSeconds(6);
 
     private static final String PROMPT_SISTEMA =
-            "Eres un asistente clinico de triage. Responde unicamente JSON con las claves " +
-            "\"gravedad\" (LEVE, MODERADA o URGENTE) y \"tiempoEstimadoMin\" " +
-            "(entero, minutos de consulta estimados).";
+            "Eres un asistente clinico de triaje para una unidad medica rural de primer nivel (consulta " +
+            "ambulatoria). Clasifica la gravedad en cinco niveles y responde unicamente JSON con las claves " +
+            "\"gravedad\" y \"tiempoEstimadoMin\". Valores permitidos de \"gravedad\": " +
+            "ROJO (nivel 1, atencion inmediata, valorar traslado a urgencias, unos 40 min), " +
+            "NARANJA (nivel 2, muy urgente, unos 40 min), " +
+            "AMARILLO (nivel 3, urgente, unos 25 min), " +
+            "VERDE (nivel 4, poco urgente, unos 15 min), " +
+            "AZUL (nivel 5, no urgente: control, resurtido de receta o tramite, unos 10 min). " +
+            "\"tiempoEstimadoMin\" es un entero entre 1 y 240 con los minutos de consulta estimados. " +
+            "Ante la duda elige el nivel mas grave.";
 
     private final RestClient restClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final String apiKey;
     private final String model;
+    private final Clock reloj;
 
     public GroqEstimacionService(
             @Value("${app.ia.api-url}") String apiUrl,
             @Value("${app.ia.api-key}") String apiKey,
-            @Value("${app.ia.model}") String model
+            @Value("${app.ia.model}") String model,
+            Clock reloj
     ) {
         this.apiKey = apiKey;
         this.model = model;
+        this.reloj = reloj;
 
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(
                 HttpClient.newBuilder().connectTimeout(CONEXION_TIMEOUT).build());
@@ -83,7 +95,7 @@ public class GroqEstimacionService implements IAEstimacionService {
 
     private String construirPromptUsuario(Cita cita) {
         Integer edad = cita.getPaciente().getFechaNacimiento() != null
-                ? Period.between(cita.getPaciente().getFechaNacimiento(), LocalDate.now()).getYears()
+                ? Period.between(cita.getPaciente().getFechaNacimiento(), LocalDate.now(reloj)).getYears()
                 : null;
         String notasSalud = cita.getPaciente().getContextoSalud();
 
@@ -106,7 +118,7 @@ public class GroqEstimacionService implements IAEstimacionService {
             String contenido = raiz.path("choices").get(0).path("message").path("content").asText();
             JsonNode json = objectMapper.readTree(contenido);
 
-            Gravedad gravedad = Gravedad.valueOf(json.path("gravedad").asText().toUpperCase());
+            Gravedad gravedad = Gravedad.valueOf(json.path("gravedad").asText().trim().toUpperCase(Locale.ROOT));
             int tiempoEstimadoMin = json.path("tiempoEstimadoMin").asInt();
 
             return new EstimacionResultado(gravedad, tiempoEstimadoMin, OrigenEstimacion.IA);

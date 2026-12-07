@@ -84,6 +84,15 @@ abstract class IntegracionBase {
                 Long.class, email);
     }
 
+    protected Long crearMedicoAislado(String email) {
+        jdbc.update("INSERT INTO usuarios (email, nombre, password_hash, rol_id, activo) "
+                + "VALUES (?, ?, 'sin-acceso', (SELECT id FROM roles WHERE nombre = 'MEDICO'), TRUE)", email, email);
+        Long usuarioId = jdbc.queryForObject("SELECT id FROM usuarios WHERE email = ?", Long.class, email);
+        jdbc.update("INSERT INTO medicos (usuario_id, nombre, especialidad, disponible) VALUES (?, ?, 'Medicina General', TRUE)",
+                usuarioId, email);
+        return idMedico(email);
+    }
+
     protected LocalDate lunesFuturo(int semanas) {
         return LocalDate.now().plusWeeks(semanas).with(TemporalAdjusters.next(DayOfWeek.MONDAY));
     }

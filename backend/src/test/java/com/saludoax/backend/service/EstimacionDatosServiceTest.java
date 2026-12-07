@@ -40,9 +40,9 @@ class EstimacionDatosServiceTest {
         cita = DatosPrueba.citaConVitales(150, 90, 40);
         existente = new Estimacion();
         existente.setCita(cita);
-        existente.setGravedad(Gravedad.MODERADA);
+        existente.setGravedad(Gravedad.AMARILLO);
         existente.setTiempoEstimadoMin(25);
-        existente.setGravedadSugerida(Gravedad.MODERADA);
+        existente.setGravedadSugerida(Gravedad.AMARILLO);
         existente.setTiempoSugeridoMin(25);
         existente.setOrigen(OrigenEstimacion.RESPALDO);
     }
@@ -54,11 +54,11 @@ class EstimacionDatosServiceTest {
                 .thenReturn(Optional.of(DatosPrueba.medico(1L, true, true)));
 
         Estimacion resultado = servicio.confirmar(10L,
-                new ConfirmacionEstimacionRequest(Gravedad.URGENTE, 60), "medico1@saludoax.com");
+                new ConfirmacionEstimacionRequest(Gravedad.NARANJA, 60), "medico1@saludoax.com");
 
-        assertThat(resultado.getGravedad()).isEqualTo(Gravedad.URGENTE);
+        assertThat(resultado.getGravedad()).isEqualTo(Gravedad.NARANJA);
         assertThat(resultado.getTiempoEstimadoMin()).isEqualTo(60);
-        assertThat(resultado.getGravedadSugerida()).isEqualTo(Gravedad.MODERADA);
+        assertThat(resultado.getGravedadSugerida()).isEqualTo(Gravedad.AMARILLO);
         assertThat(resultado.getTiempoSugeridoMin()).isEqualTo(25);
         assertThat(resultado.getConfirmada()).isTrue();
         assertThat(resultado.getConfirmadaPorMedicoId()).isEqualTo(1L);
@@ -72,7 +72,7 @@ class EstimacionDatosServiceTest {
         when(medicoRepository.findByUsuarioEmail("admin@saludoax.com")).thenReturn(Optional.empty());
 
         Estimacion resultado = servicio.confirmar(10L,
-                new ConfirmacionEstimacionRequest(Gravedad.LEVE, 10), "admin@saludoax.com");
+                new ConfirmacionEstimacionRequest(Gravedad.VERDE, 10), "admin@saludoax.com");
 
         assertThat(resultado.getConfirmada()).isTrue();
         assertThat(resultado.getConfirmadaPorMedicoId()).isNull();
@@ -83,7 +83,7 @@ class EstimacionDatosServiceTest {
         when(estimacionRepository.findByCitaId(10L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> servicio.confirmar(10L,
-                new ConfirmacionEstimacionRequest(Gravedad.LEVE, 10), "medico1@saludoax.com"))
+                new ConfirmacionEstimacionRequest(Gravedad.VERDE, 10), "medico1@saludoax.com"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -95,13 +95,13 @@ class EstimacionDatosServiceTest {
         when(estimacionRepository.findByCitaId(10L)).thenReturn(Optional.of(existente));
 
         Estimacion resultado = servicio.guardarResultado(10L, cita,
-                new EstimacionResultado(Gravedad.URGENTE, 40, OrigenEstimacion.IA));
+                new EstimacionResultado(Gravedad.NARANJA, 40, OrigenEstimacion.IA));
 
         assertThat(resultado.getConfirmada()).isFalse();
         assertThat(resultado.getConfirmadaPorMedicoId()).isNull();
         assertThat(resultado.getConfirmadaEn()).isNull();
         assertThat(resultado.getOrigen()).isEqualTo(OrigenEstimacion.IA);
-        assertThat(resultado.getGravedadSugerida()).isEqualTo(Gravedad.URGENTE);
+        assertThat(resultado.getGravedadSugerida()).isEqualTo(Gravedad.NARANJA);
         verify(salaEsperaService).registrarLlegada(cita);
     }
 }

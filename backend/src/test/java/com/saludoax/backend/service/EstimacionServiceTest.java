@@ -34,7 +34,7 @@ class EstimacionServiceTest {
     void preparar() {
         datosService = mock(EstimacionDatosService.class);
         groq = mock(GroqEstimacionService.class);
-        FallbackEstimacionService respaldo = new FallbackEstimacionService();
+        FallbackEstimacionService respaldo = new FallbackEstimacionService(DatosPrueba.RELOJ);
         servicio = new EstimacionService(datosService, groq, respaldo, new EstimacionValidadorClinico(respaldo));
         cita = DatosPrueba.citaConVitales(190, 125, 40);
         when(datosService.obtenerCitaConPaciente(10L)).thenReturn(cita);
@@ -62,7 +62,7 @@ class EstimacionServiceTest {
         verify(datosService).guardarResultado(eq(10L), eq(cita), captor.capture());
         assertThat(captor.getValue().getOrigen()).isEqualTo(OrigenEstimacion.RESPALDO);
         assertThat(dto.getOrigen()).isEqualTo("RESPALDO");
-        assertThat(dto.getGravedad()).isEqualTo("URGENTE");
+        assertThat(dto.getGravedad()).isEqualTo("NARANJA");
         assertThat(dto.getTiempoEstimadoMin()).isEqualTo(40);
     }
 
@@ -75,13 +75,13 @@ class EstimacionServiceTest {
 
     @Test
     void respuestaAceptadaDeIaConservaOrigenIa() {
-        when(groq.estimar(cita)).thenReturn(new EstimacionResultado(Gravedad.URGENTE, 50, OrigenEstimacion.IA));
+        when(groq.estimar(cita)).thenReturn(new EstimacionResultado(Gravedad.NARANJA, 50, OrigenEstimacion.IA));
 
         EstimacionDTO dto = servicio.estimar(10L);
 
         assertThat(dto.getOrigen()).isEqualTo("IA");
         assertThat(dto.getTiempoEstimadoMin()).isEqualTo(50);
-        assertThat(dto.getGravedadSugerida()).isEqualTo("URGENTE");
+        assertThat(dto.getGravedadSugerida()).isEqualTo("NARANJA");
     }
 
     @Test
@@ -97,20 +97,20 @@ class EstimacionServiceTest {
         Estimacion confirmada = new Estimacion();
         confirmada.setId(1L);
         confirmada.setCita(cita);
-        confirmada.setGravedad(Gravedad.MODERADA);
+        confirmada.setGravedad(Gravedad.AMARILLO);
         confirmada.setTiempoEstimadoMin(35);
-        confirmada.setGravedadSugerida(Gravedad.URGENTE);
+        confirmada.setGravedadSugerida(Gravedad.NARANJA);
         confirmada.setTiempoSugeridoMin(40);
         confirmada.setOrigen(OrigenEstimacion.RESPALDO);
         confirmada.setConfirmada(true);
-        ConfirmacionEstimacionRequest req = new ConfirmacionEstimacionRequest(Gravedad.MODERADA, 35);
+        ConfirmacionEstimacionRequest req = new ConfirmacionEstimacionRequest(Gravedad.AMARILLO, 35);
         when(datosService.confirmar(10L, req, "medico1@saludoax.com")).thenReturn(confirmada);
 
         EstimacionDTO dto = servicio.confirmar(10L, req, "medico1@saludoax.com");
 
         assertThat(dto.isConfirmada()).isTrue();
-        assertThat(dto.getGravedad()).isEqualTo("MODERADA");
-        assertThat(dto.getGravedadSugerida()).isEqualTo("URGENTE");
+        assertThat(dto.getGravedad()).isEqualTo("AMARILLO");
+        assertThat(dto.getGravedadSugerida()).isEqualTo("NARANJA");
         assertThat(dto.getTiempoSugeridoMin()).isEqualTo(40);
     }
 }

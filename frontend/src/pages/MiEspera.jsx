@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import Layout from '../components/Layout'
-import GravedadBadge from '../components/GravedadBadge'
+import InsigniaTriaje from '../components/InsigniaTriaje'
+import LeyendaTriaje from '../components/LeyendaTriaje'
 import LoadingSpinner from '../components/LoadingSpinner'
 import EmptyState from '../components/EmptyState'
 import { obtenerMiTurno } from '../api/salaEsperaService'
@@ -81,13 +82,14 @@ export default function MiEspera() {
                 </div>
                 <div className="col-span-2">
                   <dt className="text-xs font-semibold uppercase tracking-[0.06em] text-muted">Gravedad estimada</dt>
-                  <dd className="mt-1"><GravedadBadge gravedad={turno.gravedad} /></dd>
+                  <dd className="mt-1"><InsigniaTriaje gravedad={turno.gravedad} completa /></dd>
                 </div>
               </dl>
             </div>
           </section>
 
           <aside className="lg:col-span-4 space-y-6">
+            <LeyendaTriaje />
             <section className="rounded-xl border border-line bg-white p-5">
               <div className="flex items-center gap-3">
                 <Users className="w-5 h-5 text-muted" />

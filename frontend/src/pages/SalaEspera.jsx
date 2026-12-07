@@ -1,9 +1,11 @@
 import { useState, useEffect, useCallback } from 'react'
 import Layout from '../components/Layout'
-import GravedadBadge from '../components/GravedadBadge'
+import InsigniaTriaje from '../components/InsigniaTriaje'
+import LeyendaTriaje from '../components/LeyendaTriaje'
 import LoadingSpinner from '../components/LoadingSpinner'
 import EmptyState from '../components/EmptyState'
 import { Users, Play } from 'lucide-react'
+import { NIVELES_TRIAJE } from '../utilidades/triaje'
 import { obtenerMiPerfil } from '../api/medicoService'
 import { listarSalaEspera, iniciarConsulta, finalizarConsulta } from '../api/salaEsperaService'
 
@@ -126,7 +128,7 @@ export default function SalaEspera() {
                               </span>
                             </td>
                             <td className="px-6 py-4 align-top">
-                              <GravedadBadge gravedad={p.gravedad} />
+                              <InsigniaTriaje gravedad={p.gravedad} />
                             </td>
                             <td className="px-6 py-4 align-top text-right tabular-nums font-semibold">{p.minutosEsperaEstimados} min</td>
                             <td className="px-6 py-4 align-top text-right">
@@ -197,17 +199,19 @@ export default function SalaEspera() {
                 <h2 className="text-sm font-semibold">Reparto por gravedad</h2>
               </div>
               <ul className="p-5 space-y-3 text-sm">
-                {['URGENTE', 'MODERADA', 'LEVE'].map((g) => {
+                {NIVELES_TRIAJE.map(({ clave: g }) => {
                   const count = pacientesEspera.filter((p) => p.gravedad === g).length
                   return (
                       <li key={g} className="flex items-center justify-between gap-3">
-                        <GravedadBadge gravedad={g} />
+                        <InsigniaTriaje gravedad={g} />
                         <span className="font-semibold tabular-nums">{count}</span>
                       </li>
                   )
                 })}
               </ul>
             </section>
+
+            <LeyendaTriaje />
 
             <section className="rounded-xl border border-line bg-white p-5">
               <h2 className="text-sm font-semibold">Criterio de orden</h2>

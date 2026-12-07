@@ -22,9 +22,9 @@ class RestriccionesIntegracionTest extends IntegracionBase {
     }
 
     @Test
-    void flywayAplicoHastaV12() {
+    void flywayAplicoTodasLasMigraciones() {
         assertThat(jdbc.queryForObject("SELECT MAX(CAST(version AS UNSIGNED)) FROM flyway_schema_history WHERE success = 1",
-                Integer.class)).isEqualTo(12);
+                Integer.class)).isEqualTo(13);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.statistics "
                 + "WHERE table_schema = DATABASE() AND index_name = 'idx_usuarios_email'", Integer.class)).isZero();
     }
@@ -69,15 +69,15 @@ class RestriccionesIntegracionTest extends IntegracionBase {
         Long c4 = insertarCita(medico, paciente, "2032-04-05 11:30:00");
         String sql = "INSERT INTO estimaciones (cita_id, tiempo_estimado_min, gravedad, gravedad_sugerida, origen) VALUES (?, ?, ?, ?, ?)";
 
-        assertThatThrownBy(() -> jdbc.update(sql, c1, 0, "LEVE", "LEVE", "IA"))
+        assertThatThrownBy(() -> jdbc.update(sql, c1, 0, "VERDE", "VERDE", "IA"))
                 .isInstanceOf(DataAccessException.class).hasMessageContaining("chk_estimaciones_tiempo");
-        assertThatThrownBy(() -> jdbc.update(sql, c1, 241, "LEVE", "LEVE", "IA"))
+        assertThatThrownBy(() -> jdbc.update(sql, c1, 241, "VERDE", "VERDE", "IA"))
                 .isInstanceOf(DataAccessException.class).hasMessageContaining("chk_estimaciones_tiempo");
-        assertThatThrownBy(() -> jdbc.update(sql, c2, 20, "LEVE", "LEVE", "MANUAL"))
+        assertThatThrownBy(() -> jdbc.update(sql, c2, 20, "VERDE", "VERDE", "MANUAL"))
                 .isInstanceOf(DataAccessException.class).hasMessageContaining("chk_estimaciones_origen");
-        assertThatThrownBy(() -> jdbc.update(sql, c3, 20, "LEVE", "GRAVE", "IA"))
+        assertThatThrownBy(() -> jdbc.update(sql, c3, 20, "VERDE", "GRAVE", "IA"))
                 .isInstanceOf(DataAccessException.class).hasMessageContaining("chk_estimaciones_gravedad_sugerida");
-        assertThatCode(() -> jdbc.update(sql, c4, 240, "URGENTE", "URGENTE", "RESPALDO")).doesNotThrowAnyException();
+        assertThatCode(() -> jdbc.update(sql, c4, 240, "NARANJA", "NARANJA", "RESPALDO")).doesNotThrowAnyException();
         assertThat(jdbc.queryForObject("SELECT confirmada FROM estimaciones WHERE cita_id = ?", Integer.class, c4)).isZero();
         assertThatThrownBy(() -> jdbc.update(
                 "UPDATE estimaciones SET confirmada_por_medico_id = 999999 WHERE cita_id = ?", c4))

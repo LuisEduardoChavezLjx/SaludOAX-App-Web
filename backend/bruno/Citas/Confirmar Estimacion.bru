@@ -17,7 +17,7 @@ headers {
 
 body:json {
   {
-    "gravedad": "MODERADA",
+    "gravedad": "AMARILLO",
     "tiempoEstimadoMin": 30
   }
 }
@@ -28,7 +28,7 @@ tests {
   });
   test("valores finales confirmados y sugeridos conservados", function() {
     expect(res.body.confirmada).to.equal(true);
-    expect(res.body.gravedad).to.equal("MODERADA");
+    expect(res.body.gravedad).to.equal("AMARILLO");
     expect(res.body.tiempoEstimadoMin).to.equal(30);
     expect(res.body.gravedadSugerida).to.be.a("string");
     expect(res.body.tiempoSugeridoMin).to.be.a("number");

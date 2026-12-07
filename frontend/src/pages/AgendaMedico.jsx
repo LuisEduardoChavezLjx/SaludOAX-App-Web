@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import Layout from '../components/Layout'
-import GravedadBadge from '../components/GravedadBadge'
+import InsigniaTriaje from '../components/InsigniaTriaje'
+import LeyendaTriaje from '../components/LeyendaTriaje'
 import EstadoCitaBadge from '../components/EstadoCitaBadge'
 import Pagination from '../components/Pagination'
 import LoadingSpinner from '../components/LoadingSpinner'
@@ -11,8 +12,9 @@ import { estimarCita, confirmarEstimacion } from '../api/estimacionService'
 import { obtenerMiPerfil } from '../api/medicoService'
 import { fechaLocalISO, formatoFechaLarga } from '../utilidades/fechas'
 import { etiquetaOrigen } from '../utilidades/franjas'
+import { OPCIONES_TRIAJE, nivelTriaje } from '../utilidades/triaje'
+import CampoSeleccion, { validarSeleccion } from '../components/CampoSeleccion'
 
-const GRAVEDADES = ['LEVE', 'MODERADA', 'URGENTE']
 const ESTILO_ETIQUETA = 'block text-[11px] font-semibold uppercase tracking-[0.06em] text-muted mb-1.5'
 
 function OrigenEtiqueta({ cita }) {
@@ -38,7 +40,7 @@ export default function AgendaMedico() {
   const [page, setPage] = useState(0)
   const [procesando, setProcesando] = useState(null)
   const [mensajeAccion, setMensajeAccion] = useState(null)
-  const [correccion, setCorreccion] = useState({ gravedad: 'LEVE', minutos: '15' })
+  const [correccion, setCorreccion] = useState({ gravedad: '', minutos: '' })
 
   useEffect(() => {
     let activo = true
@@ -71,8 +73,8 @@ export default function AgendaMedico() {
     setSeleccionadaId(cita.id)
     setMensajeAccion(null)
     setCorreccion({
-      gravedad: cita.gravedad || 'LEVE',
-      minutos: cita.tiempoEstimadoMin ? String(cita.tiempoEstimadoMin) : '15',
+      gravedad: cita.gravedad || '',
+      minutos: cita.tiempoEstimadoMin ? String(cita.tiempoEstimadoMin) : '',
     })
   }, [])
 
@@ -107,7 +109,7 @@ export default function AgendaMedico() {
 
   const handleConfirmarEstimacion = (e) => {
     e.preventDefault()
-    if (!minutosValidos) return
+    if (!minutosValidos || !correccion.gravedad) return
     ejecutar('confirmar', async () => {
       const res = await confirmarEstimacion(seleccionada.id, correccion.gravedad, Number(correccion.minutos))
       actualizarCita(seleccionada.id, {
@@ -212,7 +214,7 @@ export default function AgendaMedico() {
                             </td>
                             <td className="px-4 sm:px-6 py-4">
                               <div className="flex flex-col items-start gap-1">
-                                <GravedadBadge gravedad={cita.gravedad} />
+                                <InsigniaTriaje gravedad={cita.gravedad} />
                                 <OrigenEtiqueta cita={cita} />
                               </div>
                             </td>
@@ -301,7 +303,7 @@ export default function AgendaMedico() {
                         <div className="mt-4 grid grid-cols-2 gap-3">
                           <div className="rounded-lg bg-subtle px-4 py-3">
                             <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">Gravedad final</p>
-                            <p className="mt-2"><GravedadBadge gravedad={seleccionada.gravedad} /></p>
+                            <p className="mt-2"><InsigniaTriaje gravedad={seleccionada.gravedad} /></p>
                           </div>
                           <div className="rounded-lg bg-subtle px-4 py-3">
                             <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">Duración final</p>
@@ -313,7 +315,7 @@ export default function AgendaMedico() {
                         </div>
                         {seleccionada.gravedadSugerida && (
                             <p className="mt-3 text-xs text-muted">
-                              Sugerido por el sistema ({seleccionada.origen === 'IA' ? 'IA' : 'respaldo determinista'}): {seleccionada.gravedadSugerida.toLowerCase()}, {seleccionada.tiempoSugeridoMin} min.
+                              Sugerido por el sistema ({seleccionada.origen === 'IA' ? 'IA' : 'respaldo determinista'}): {nivelTriaje(seleccionada.gravedadSugerida)?.etiqueta.toLowerCase() || seleccionada.gravedadSugerida}, {seleccionada.tiempoSugeridoMin} min.
                             </p>
                         )}
                       </div>
@@ -323,14 +325,10 @@ export default function AgendaMedico() {
                       <form onSubmit={handleConfirmarEstimacion} className="px-6 py-5" noValidate>
                         <h3 className="text-sm font-semibold">Confirmar o corregir estimación</h3>
                         <div className="mt-4 grid grid-cols-2 gap-3">
-                          <div>
-                            <label htmlFor="correccion-gravedad" className={ESTILO_ETIQUETA}>Gravedad</label>
-                            <select id="correccion-gravedad" value={correccion.gravedad}
-                                    onChange={(e) => setCorreccion((c) => ({ ...c, gravedad: e.target.value }))}
-                                    className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm">
-                              {GRAVEDADES.map((g) => <option key={g} value={g}>{g.charAt(0) + g.slice(1).toLowerCase()}</option>)}
-                            </select>
-                          </div>
+                          <CampoSeleccion id="correccion-gravedad" etiqueta="Nivel de triaje" instruccion="Seleccione un nivel de triaje"
+                                          opciones={OPCIONES_TRIAJE} valor={correccion.gravedad}
+                                          error={validarSeleccion(correccion.gravedad, 'Seleccione un nivel de triaje')}
+                                          onCambio={(v) => setCorreccion((c) => ({ ...c, gravedad: v, minutos: String(nivelTriaje(v)?.duracionMin ?? c.minutos) }))} />
                           <div>
                             <label htmlFor="correccion-minutos" className={ESTILO_ETIQUETA}>Minutos (1–240)</label>
                             <input id="correccion-minutos" type="number" min={1} max={240} step={1} value={correccion.minutos}

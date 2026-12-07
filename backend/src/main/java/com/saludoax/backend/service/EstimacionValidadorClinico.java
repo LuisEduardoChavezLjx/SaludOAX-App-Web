@@ -3,6 +3,7 @@ package com.saludoax.backend.service;
 import com.saludoax.backend.dto.EstimacionResultado;
 import com.saludoax.backend.model.Cita;
 import com.saludoax.backend.model.Gravedad;
+import com.saludoax.backend.model.OrigenEstimacion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -23,17 +24,18 @@ public class EstimacionValidadorClinico {
 
     public EstimacionResultado validar(EstimacionResultado resultadoIA, Cita cita) {
         Integer tiempo = resultadoIA.getTiempoEstimadoMin();
-        if (tiempo == null || tiempo < TIEMPO_MINIMO_MIN || tiempo > TIEMPO_MAXIMO_MIN) {
-            log.warn("IA devolvio un tiempo fuera de rango ({}) para la cita {}, se aplica el resultado determinista",
-                    tiempo, cita.getId());
+        if (resultadoIA.getGravedad() == null || tiempo == null
+                || tiempo < TIEMPO_MINIMO_MIN || tiempo > TIEMPO_MAXIMO_MIN) {
+            log.warn("IA devolvio gravedad o tiempo invalidos ({}, {}) para la cita {}, se aplica el resultado determinista",
+                    resultadoIA.getGravedad(), tiempo, cita.getId());
             return fallbackEstimacionService.estimar(cita);
         }
-        Gravedad gravedadMinima = fallbackEstimacionService.calcularGravedad(cita);
-        if (resultadoIA.getGravedad().ordinal() < gravedadMinima.ordinal()) {
-            log.warn("IA subestimo la gravedad (devolvio {}, criterio clinico exige minimo {}) para la cita {}, " +
-                            "se descarta y se aplica el resultado determinista",
-                    resultadoIA.getGravedad(), gravedadMinima, cita.getId());
-            return fallbackEstimacionService.estimar(cita);
+        Gravedad porReglas = fallbackEstimacionService.calcularGravedad(cita);
+        if (resultadoIA.getGravedad().nivelesMenosGraveQue(porReglas) > CriteriosTriaje.MAXIMO_NIVELES_IA_MENOS_GRAVE) {
+            log.warn("IA subestimo la gravedad (devolvio {}, las reglas fijas indican {}) para la cita {}, " +
+                            "prevalece el nivel de las reglas con origen RESPALDO",
+                    resultadoIA.getGravedad(), porReglas, cita.getId());
+            return new EstimacionResultado(porReglas, porReglas.getDuracionMin(), OrigenEstimacion.RESPALDO);
         }
         return resultadoIA;
     }
