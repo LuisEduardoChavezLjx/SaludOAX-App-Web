@@ -1,6 +1,7 @@
 import { useAuth } from '../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
+import ControlTamanoLetra from './ControlTamanoLetra'
 
 function getInitials(name) {
   if (!name) return '??'
@@ -50,6 +51,7 @@ export default function Header({ title, subtitle, accion, onAbrirMenu }) {
         </div>
 
         <div className="flex items-center gap-4 shrink-0">
+          <ControlTamanoLetra className="hidden md:flex" />
           <div className="flex items-center gap-3">
           <span className="w-9 h-9 rounded-full bg-brand-700 text-white text-xs font-semibold flex items-center justify-center">
             {iniciales}

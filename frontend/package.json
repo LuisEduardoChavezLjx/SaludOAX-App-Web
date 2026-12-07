@@ -7,9 +7,11 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "node scripts/verificar-contraste.mjs && vitest run",
+    "contraste": "node scripts/verificar-contraste.mjs"
   },
   "dependencies": {
+    "@fontsource/atkinson-hyperlegible": "^5.3.1",
     "@tailwindcss/vite": "^4.3.3",
     "axios": "^1.7.4",
     "lucide-react": "^1.27.0",
