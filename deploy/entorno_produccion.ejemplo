@@ -1,0 +1,17 @@
+# /opt/saludoax/app/app.env  (root:saludoax, 640) - leido por saludoax-backend.service
+SPRING_DATASOURCE_URL=
+SPRING_DATASOURCE_USERNAME=
+SPRING_DATASOURCE_PASSWORD=
+JWT_SECRET=
+APP_IA_API_KEY=
+GMAIL_USER=
+GMAIL_PASS=
+APP_FRONTEND_URL=
+APP_ADMIN_EMAIL=
+APP_ADMIN_PASSWORD=
+
+# /opt/saludoax/db/.env  (root, 600) - leido por docker compose de MySQL y por respaldar_bd.sh
+MYSQL_ROOT_PASSWORD=
+MYSQL_DATABASE=
+MYSQL_USER=
+MYSQL_PASSWORD=
