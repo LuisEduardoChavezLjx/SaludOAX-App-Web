@@ -26,8 +26,8 @@ espera por triage clínico en lugar de por orden de llegada.
 |---|---|
 | Backend | Spring Boot 3.3.2, Java 21, Maven (wrapper incluido) |
 | Seguridad | Spring Security, JWT HS256 (30 min, lista negra por `jti`), BCrypt |
-| Base de datos | MySQL 8.0 con Flyway (migraciones versionadas V1–V12) |
-| Frontend | React 18, Vite 5, JavaScript (JSX), Axios, React Router 6, Tailwind CSS 4 |
+| Base de datos | MySQL 8.0 con Flyway (migraciones versionadas V1–V14) |
+| Frontend | React 18, Vite 5, JavaScript (JSX), Axios, React Router 6, Tailwind CSS 4, lucide-react, Atkinson Hyperlegible empaquetada (sin CDN) |
 | IA | Groq (Llama 3.3 70B) vía `RestClient`, con validador clínico y respaldo determinista |
 | Correo | SMTP (solo para recuperación de contraseña) |
 | Pruebas | JUnit 5 + Mockito, Testcontainers (MySQL 8.0), MockMvc, JaCoCo, Vitest + Testing Library, Bruno |
@@ -78,7 +78,7 @@ cp src/main/resources/application-local.properties.example src/main/resources/ap
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-`application.properties` y `application-local.properties` están en `.gitignore` porque contienen secretos; deben copiarse desde sus `.example` antes de compilar. Flyway crea el esquema (V1 a V12) y `DataSeeder` carga los datos de prueba en el primer arranque: 1 administrador, 10 pacientes, 5 médicos con 25 franjas de horario y 10 citas.
+`application.properties` y `application-local.properties` están en `.gitignore` porque contienen secretos; deben copiarse desde sus `.example` antes de compilar. Flyway crea el esquema (V1 a V14) y `DataSeeder` carga los datos de prueba en el primer arranque: 1 administrador, 10 pacientes, 5 médicos con 25 franjas de horario y 10 citas.
 
 ```bash
 ./mvnw clean package -DskipTests
@@ -98,8 +98,20 @@ npm run dev        # http://localhost:5173
 
 ```bash
 cd backend && ./mvnw test      # unitarias + integración (requiere Docker); reporte JaCoCo en target/site/jacoco
-cd frontend && npm test        # Vitest
+cd frontend && npm test        # verificación de contraste WCAG + Vitest
+cd frontend && npm run contraste   # solo la verificación de contraste
 ```
+
+### 5. Parámetros de negocio configurables
+
+| Propiedad | Valor por defecto | Uso |
+|---|---|---|
+| `app.zona-horaria` | `America/Mexico_City` | Reloj (`Clock`) inyectado en reglas de fecha y hora |
+| `app.citas.minutos-anticipacion-minima` | `15` | Anticipación mínima para agendar; la disponibilidad omite franjas más cercanas |
+| `app.citas.horas-cancelacion-automatica` | `24` | Horas tras la cita para cancelar las no atendidas |
+| `app.citas.cancelacion-automatica.intervalo` | `PT1H` | Frecuencia de la tarea de cancelación (también corre al arrancar) |
+
+En producción se sobrescriben con `APP_ZONA_HORARIA`, `APP_CITAS_MINUTOS_ANTICIPACION_MINIMA`, `APP_CITAS_HORAS_CANCELACION_AUTOMATICA` y `APP_CITAS_CANCELACION_INTERVALO`.
 
 ## Credenciales de prueba (solo desarrollo)
 
@@ -201,15 +213,37 @@ Todas las respuestas de error son JSON con `timestamp`, `status`, `error`, `mens
 | 409 | Horario ocupado, transición no permitida, turno en estado incorrecto, cédula duplicada, violación de integridad |
 | 422 | Fallo de Bean Validation |
 
-## Estimación de gravedad con IA
+## Triaje de cinco niveles con IA
 
 `POST /api/citas/{id}/estimar` envía a Groq la edad, el sexo, el peso, la presión de la cita, los antecedentes y el motivo (nunca el nombre). Tiempos de espera: **2 s de conexión y 6 s de lectura**.
 
-- **Validador clínico:** si la IA devuelve una gravedad menor que la mínima del criterio determinista o un tiempo fuera de 1–240 min, se descarta su resultado.
-- **Respaldo determinista:** si la IA falla o se descarta, se aplica el criterio por umbrales (crisis ≥180/≥120 → URGENTE; ≥140/≥90 o sistólica <90 → MODERADA; edad ≥65 sube un nivel; 15/25/40 min).
-- **Confirmación del médico:** se guarda el valor sugerido y su origen (`IA` o `RESPALDO`); el médico confirma o corrige la gravedad y los minutos finales, que son los que ordenan la sala. Recalcular reinicia la confirmación.
+| Nivel | Clave | Atención | Duración base |
+|---|---|---|---|
+| 1 | `ROJO` | Inmediata (valorar traslado a urgencias) | 40 min |
+| 2 | `NARANJA` | Muy urgente | 40 min |
+| 3 | `AMARILLO` | Urgente | 25 min |
+| 4 | `VERDE` | Poco urgente | 15 min |
+| 5 | `AZUL` | No urgente (control, receta o trámite) | 10 min |
 
-La sala se ordena por gravedad final (URGENTE → MODERADA → LEVE) y, a igual gravedad, por hora de llegada; la posición y la espera acumulada se calculan con `ROW_NUMBER()` y `SUM() OVER` en una sola consulta.
+- **Respaldo determinista** (umbrales **pendientes de validación por personal médico**, en `CriteriosTriaje`): sistólica ≥200, diastólica ≥130 o sistólica <80 → ROJO; ≥180, ≥120 o <90 → NARANJA; ≥140 o ≥90 → AMARILLO; motivo de control, resurtido, receta o trámite → AZUL; en otro caso VERDE. Edad ≥65 sube un nivel (tope ROJO).
+- **Validador clínico:** si la IA devuelve un nivel más de un escalón menos grave que el respaldo, o un tiempo fuera de 1–240 min, se usa el respaldo.
+- **Confirmación del médico:** se guarda el valor sugerido y su origen (`IA` o `RESPALDO`); el médico confirma o corrige nivel y minutos finales, que ordenan la sala.
+- **Migración V13:** `URGENTE → NARANJA`, `MODERADA → AMARILLO`, `LEVE → VERDE`.
+
+La sala se ordena por nivel (ROJO → AZUL) y, a igual nivel, por hora de llegada; posición y espera acumulada se calculan con `ROW_NUMBER()` y `SUM() OVER` en una sola consulta.
+
+## Reglas de agenda
+
+- **Anticipación mínima:** una cita debe agendarse al menos 15 minutos antes de su hora; el servidor lo valida con el reloj inyectado y la pantalla muestra «Ya no hay horarios disponibles para hoy. Seleccione otra fecha.» cuando no quedan franjas.
+- **Cancelación automática:** cada hora (y al arrancar) se cancelan en una transacción las citas `PENDIENTE` o `CONFIRMADA` sin turno activo en sala cuya hora pasó hace más de 24 horas. Se guarda `motivo_cancelacion` y `cancelada_en` (V14), se libera el horario y el paciente ve el motivo en «Mis citas».
+
+## Diseño y accesibilidad
+
+- Fuente Atkinson Hyperlegible, base de 18 px y control de tamaño A / A+ / A++ (100 / 115 / 130 %) guardado en el navegador.
+- Tokens de color semánticos en `@theme` de `src/index.css`; `npm run contraste` comprueba WCAG 2.2 AA (4.5:1 texto, 3:1 interfaz) de cada pareja, triaje y paleta de especialidades.
+- Foco visible, `prefers-reduced-motion`, objetivos táctiles de al menos 44 px, navegación inferior en teléfono y lateral en escritorio; las tablas se vuelven tarjetas por debajo de 768 px.
+- Componentes base: `Boton`, `DialogoConfirmacion`, `Modal`, `CampoSeleccion`, `CampoTexto`, `Alerta`, `ContenedorDesplazable`, `EtiquetaEspecialidad`, `InsigniaTriaje`, `LeyendaTriaje`.
+- Capturas a 360 px (A y A++) y 1280 px en `docs/capturas-ux/`.
 
 ## Base de datos
 
@@ -295,6 +329,8 @@ erDiagram
     varchar contexto_salud
     datetime creado_en
     datetime fecha_hora_activa "generada"
+    varchar motivo_cancelacion
+    datetime cancelada_en
   }
   ESTIMACIONES {
     bigint id PK
