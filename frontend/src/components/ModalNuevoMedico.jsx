@@ -1,265 +1,196 @@
-import { useState, useEffect } from 'react';
-import axiosClient from '../api/axiosClient';
-import { listarEspecialidades } from '../api/especialidadService';
+import { useState, useEffect } from 'react'
+import { Plus, Save, Trash2, UserPlus, X } from 'lucide-react'
+import axiosClient from '../api/axiosClient'
+import { listarEspecialidades } from '../api/especialidadService'
+import Modal from './Modal'
+import Boton from './Boton'
+import Alerta from './Alerta'
+import CampoTexto from './CampoTexto'
+import CampoSeleccion from './CampoSeleccion'
+import EtiquetaEspecialidad from './EtiquetaEspecialidad'
+
+const ID_FORMULARIO = 'form-medico'
+const PASSWORD_REGEX = /^(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}$/
+const OPCIONES_DIA = [
+  { valor: 'LUNES', texto: 'Lunes' },
+  { valor: 'MARTES', texto: 'Martes' },
+  { valor: 'MIERCOLES', texto: 'Miércoles' },
+  { valor: 'JUEVES', texto: 'Jueves' },
+  { valor: 'VIERNES', texto: 'Viernes' },
+  { valor: 'SABADO', texto: 'Sábado' },
+  { valor: 'DOMINGO', texto: 'Domingo' },
+]
+const FORMULARIO_VACIO = { nombre: '', email: '', password: '', cedula: '', consultorio: '', especialidades: [], horarios: [] }
 
 export function ModalNuevoMedico({ abierto, onCerrar, onGuardado, datosIniciales = null }) {
-  const [form, setForm] = useState({
-    nombre: '', email: '', password: '', cedula: '', consultorio: '',
-    especialidades: [], horarios: [],
-  });
-  const [catalogoEspecialidades, setCatalogoEspecialidades] = useState([]);
-  const [errorGeneral, setErrorGeneral] = useState('');
-  const [cargando, setCargando] = useState(false);
-  const editando = datosIniciales !== null;
+  const [form, setForm] = useState(FORMULARIO_VACIO)
+  const [catalogoEspecialidades, setCatalogoEspecialidades] = useState([])
+  const [errores, setErrores] = useState({})
+  const [errorGeneral, setErrorGeneral] = useState('')
+  const [cargando, setCargando] = useState(false)
+  const editando = datosIniciales !== null
 
   useEffect(() => {
-    if (abierto) {
-      setForm({
-        nombre: '', email: '', password: '', cedula: '', consultorio: '',
-        especialidades: [], horarios: [],
-      });
-      setErrorGeneral('');
-      listarEspecialidades().then(setCatalogoEspecialidades).catch(() => setCatalogoEspecialidades([]));
-    }
-  }, [abierto]);
-
-  useEffect(() => {
-    if (datosIniciales) {
-      setForm({
-        nombre: datosIniciales.nombre || '',
-        email: datosIniciales.email || '',
-        password: '',
-        cedula: datosIniciales.cedula || '',
-        consultorio: datosIniciales.consultorio || '',
-        especialidades: datosIniciales.especialidadesAdicionales?.map((e) => e.id) || [],
-        horarios: datosIniciales.horarios?.map((h) => ({
-          diaSemana: h.diaSemana,
-          horaInicio: h.horaInicio.slice(0, 5),
-          horaFin: h.horaFin.slice(0, 5),
-        })) || [],
-      });
-    }
-  }, [datosIniciales]);
+    if (!abierto) return
+    setErrores({})
+    setErrorGeneral('')
+    listarEspecialidades().then(setCatalogoEspecialidades).catch(() => setCatalogoEspecialidades([]))
+    setForm(datosIniciales
+      ? {
+          nombre: datosIniciales.nombre || '',
+          email: datosIniciales.email || '',
+          password: '',
+          cedula: datosIniciales.cedula || '',
+          consultorio: datosIniciales.consultorio || '',
+          especialidades: datosIniciales.especialidadesAdicionales?.map((e) => e.id) || [],
+          horarios: datosIniciales.horarios?.map((h) => ({
+            diaSemana: h.diaSemana,
+            horaInicio: h.horaInicio.slice(0, 5),
+            horaFin: h.horaFin.slice(0, 5),
+          })) || [],
+        }
+      : FORMULARIO_VACIO)
+  }, [abierto, datosIniciales])
 
   function actualizar(campo, valor) {
-    setForm((f) => ({ ...f, [campo]: valor }));
+    setForm((f) => ({ ...f, [campo]: valor }))
+    setErrores((e) => ({ ...e, [campo]: '' }))
   }
 
-  function actualizarHorario(index, campo, valor) {
-    setForm((f) => {
-      const nuevos = [...f.horarios];
-      nuevos[index] = { ...nuevos[index], [campo]: valor };
-      return { ...f, horarios: nuevos };
-    });
+  function actualizarHorario(indice, campo, valor) {
+    setForm((f) => ({ ...f, horarios: f.horarios.map((h, i) => (i === indice ? { ...h, [campo]: valor } : h)) }))
   }
 
-  function agregarHorario() {
-    setForm((f) => ({
-      ...f,
-      horarios: [...f.horarios, { diaSemana: '', horaInicio: '', horaFin: '' }],
-    }));
+  function alternarEspecialidad(id, marcada) {
+    actualizar('especialidades', marcada ? [...form.especialidades, id] : form.especialidades.filter((e) => e !== id))
   }
 
-  function quitarHorario(index) {
-    setForm((f) => ({
-      ...f,
-      horarios: f.horarios.filter((_, i) => i !== index),
-    }));
+  function validar() {
+    const nuevos = {}
+    if (!form.nombre.trim()) nuevos.nombre = 'El nombre es obligatorio.'
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) nuevos.email = 'Correo inválido. Ejemplo: nombre@correo.com'
+    if (!editando && !PASSWORD_REGEX.test(form.password)) {
+      nuevos.password = 'Mínimo 8 caracteres, una mayúscula, un número y un carácter especial.'
+    }
+    if (!editando && !form.cedula.trim()) nuevos.cedula = 'La cédula profesional es obligatoria.'
+    if (!form.consultorio.trim()) nuevos.consultorio = 'El consultorio es obligatorio.'
+    if (form.especialidades.length === 0) nuevos.especialidades = 'Seleccione al menos una especialidad.'
+    if (form.horarios.some((h) => !h.diaSemana || !h.horaInicio || !h.horaFin || h.horaFin <= h.horaInicio)) {
+      nuevos.horarios = 'Cada horario necesita día, hora de inicio y una hora de fin posterior.'
+    }
+    setErrores(nuevos)
+    return Object.keys(nuevos).length === 0
   }
 
   async function manejarEnvio(evento) {
-    evento.preventDefault();
-    setErrorGeneral('');
+    evento.preventDefault()
+    setErrorGeneral('')
+    if (!validar()) return
 
-    if (!form.nombre.trim()) {
-      setErrorGeneral('El nombre es obligatorio.');
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      setErrorGeneral('Correo inválido.');
-      return;
-    }
-    if (!editando && !/^(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}$/.test(form.password)) {
-      setErrorGeneral('Contraseña mínima 8 caracteres, mayúscula, número y especial.');
-      return;
-    }
-
-    setCargando(true);
+    setCargando(true)
     try {
-      const payload = { ...form, rol: 'MEDICO' };
+      const payload = { ...form, rol: 'MEDICO' }
       if (editando) {
-        await axiosClient.put(`/admin/medicos/${datosIniciales.id}`, payload);
+        await axiosClient.put(`/admin/medicos/${datosIniciales.id}`, payload)
       } else {
-        await axiosClient.post('/admin/medicos', payload);
+        await axiosClient.post('/admin/medicos', payload)
       }
-      onGuardado();
+      onGuardado()
     } catch (error) {
-      setErrorGeneral(error.response?.data?.mensaje || 'No se pudo guardar el médico.');
+      setErrorGeneral(error.response?.data?.mensaje || 'No se pudo guardar el médico.')
     } finally {
-      setCargando(false);
+      setCargando(false)
     }
   }
 
-  if (!abierto) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4" role="dialog" aria-modal="true" aria-labelledby="modal-medico">
-      <div className="w-full max-w-[720px] max-h-[90vh] overflow-y-auto rounded-xl bg-white shadow-[0_20px_40px_-12px_rgba(15,23,42,0.35)]">
-        <div className="px-6 py-5 border-b border-line flex items-start justify-between gap-4 sticky top-0 bg-white z-10">
-          <div>
-            <h2 id="modal-medico" className="text-base font-semibold">{editando ? 'Editar médico' : 'Nuevo médico'}</h2>
-            <p className="mt-1 text-sm text-muted">Los campos con * son obligatorios.</p>
-          </div>
-          <button type="button" onClick={onCerrar} className="shrink-0 text-muted hover:text-ink" aria-label="Cerrar">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="w-5 h-5">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
+    <Modal
+      abierto={abierto}
+      onCerrar={onCerrar}
+      titulo={editando ? 'Editar médico' : 'Nuevo médico'}
+      descripcion="Todos los campos son obligatorios salvo los horarios."
+      anchoMaximo="max-w-3xl"
+      pie={(
+        <>
+          <Boton variante="neutro" icono={X} onClick={onCerrar} ancho="movil">Cancelar</Boton>
+          <Boton type="submit" form={ID_FORMULARIO} icono={editando ? Save : UserPlus} cargando={cargando}
+                 textoCargando="Guardando…" ancho="movil">
+            {editando ? 'Guardar cambios' : 'Crear médico'}
+          </Boton>
+        </>
+      )}
+    >
+      <form id={ID_FORMULARIO} onSubmit={manejarEnvio} className="space-y-6" noValidate>
+        <CampoTexto id="nombre-medico" etiqueta="Nombre completo" placeholder="Dra. Ana Gómez López" autoComplete="off"
+                    value={form.nombre} onChange={(e) => actualizar('nombre', e.target.value)} error={errores.nombre} />
+        <CampoTexto id="email-medico" etiqueta="Correo electrónico" type="email" inputMode="email" autoComplete="off"
+                    value={form.email} onChange={(e) => actualizar('email', e.target.value)} error={errores.email} />
 
-        <form onSubmit={manejarEnvio} className="p-6 space-y-6" noValidate>
-          {errorGeneral && <p className="text-xs text-urgente font-medium" role="alert">{errorGeneral}</p>}
+        {!editando && (
+          <>
+            <CampoTexto id="password-medico" etiqueta="Contraseña inicial" type="password" autoComplete="new-password"
+                        value={form.password} onChange={(e) => actualizar('password', e.target.value)} error={errores.password}
+                        ayuda="Mínimo 8 caracteres, una mayúscula, un número y un carácter especial." />
+            <CampoTexto id="cedula-medico" etiqueta="Cédula profesional" inputMode="numeric" placeholder="12345678"
+                        value={form.cedula} onChange={(e) => actualizar('cedula', e.target.value)} error={errores.cedula} />
+          </>
+        )}
+        <CampoTexto id="consultorio-medico" etiqueta="Consultorio" placeholder="5"
+                    value={form.consultorio} onChange={(e) => actualizar('consultorio', e.target.value)} error={errores.consultorio} />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div className="col-span-2">
-              <label htmlFor="nombre-medico" className="block text-xs font-semibold uppercase tracking-[0.06em] text-muted mb-2">Nombre completo *</label>
-              <input
-                id="nombre-medico" type="text" placeholder="Dra. Ana Gómez López"
-                value={form.nombre} onChange={(e) => actualizar('nombre', e.target.value)}
-                className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink placeholder:text-slate-400 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/25 focus:outline-none"
-                required
-              />
-            </div>
+        <fieldset aria-describedby={errores.especialidades ? 'error-especialidades' : undefined}>
+          <legend className="mb-2 text-base font-bold">Especialidades</legend>
+          {catalogoEspecialidades.length === 0 ? (
+            <p role="status" className="text-base text-texto-suave">No hay especialidades registradas.</p>
+          ) : (
+            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {catalogoEspecialidades.map((esp) => {
+                const marcada = form.especialidades.includes(esp.id)
+                return (
+                  <li key={esp.id}>
+                    <label className={`flex min-h-tactil cursor-pointer items-center gap-3 rounded-lg border-2 px-3 py-2 ${
+                      marcada ? 'border-primario bg-primario-suave' : 'border-borde-control bg-superficie'
+                    }`}>
+                      <input type="checkbox" className="h-6 w-6 shrink-0 accent-primario" checked={marcada}
+                             onChange={(e) => alternarEspecialidad(esp.id, e.target.checked)} />
+                      <EtiquetaEspecialidad nombre={esp.nombre} />
+                    </label>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+          {errores.especialidades && <p id="error-especialidades" className="mt-2 text-sm font-bold text-peligro">{errores.especialidades}</p>}
+        </fieldset>
 
-            <div className="col-span-2">
-              <label htmlFor="email-medico" className="block text-xs font-semibold uppercase tracking-[0.06em] text-muted mb-2">Correo electrónico *</label>
-              <input
-                id="email-medico" type="email"
-                value={form.email} onChange={(e) => actualizar('email', e.target.value)}
-                className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink placeholder:text-slate-400 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/25 focus:outline-none"
-                required
-              />
-            </div>
+        <fieldset>
+          <legend className="mb-2 text-base font-bold">Horarios de atención</legend>
+          {form.horarios.length === 0 && <p className="mb-3 text-base text-texto-suave">Sin horarios definidos aún.</p>}
+          <ul className="space-y-3">
+            {form.horarios.map((h, i) => (
+              <li key={i} className="grid grid-cols-1 gap-3 rounded-xl bg-superficie-alterna p-3 sm:grid-cols-2 md:grid-cols-[1fr_1fr_1fr_auto] md:items-end">
+                <CampoSeleccion id={`dia-${i}`} etiqueta={`Día del horario ${i + 1}`} instruccion="Seleccione un día"
+                                opciones={OPCIONES_DIA} valor={h.diaSemana} onCambio={(v) => actualizarHorario(i, 'diaSemana', v)} />
+                <CampoTexto id={`inicio-${i}`} etiqueta="Hora de inicio" type="time" value={h.horaInicio}
+                            onChange={(e) => actualizarHorario(i, 'horaInicio', e.target.value)} />
+                <CampoTexto id={`fin-${i}`} etiqueta="Hora de fin" type="time" value={h.horaFin}
+                            onChange={(e) => actualizarHorario(i, 'horaFin', e.target.value)} />
+                <Boton variante="peligro" icono={Trash2} ancho="movil"
+                       onClick={() => setForm((f) => ({ ...f, horarios: f.horarios.filter((_, j) => j !== i) }))}>
+                  Quitar<span className="sr-only"> horario {i + 1}</span>
+                </Boton>
+              </li>
+            ))}
+          </ul>
+          {errores.horarios && <p className="mt-2 text-sm font-bold text-peligro" role="alert">{errores.horarios}</p>}
+          <Boton variante="secundario" icono={Plus} className="mt-3" ancho="movil"
+                 onClick={() => setForm((f) => ({ ...f, horarios: [...f.horarios, { diaSemana: '', horaInicio: '', horaFin: '' }] }))}>
+            Agregar horario
+          </Boton>
+        </fieldset>
 
-            {editando ? (
-              <div className="col-span-2">
-                <label htmlFor="consultorio-medico" className="block text-xs font-semibold uppercase tracking-[0.06em] text-muted mb-2">Consultorio *</label>
-                <input
-                  id="consultorio-medico" type="text" placeholder="5"
-                  value={form.consultorio} onChange={(e) => actualizar('consultorio', e.target.value)}
-                  className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink placeholder:text-slate-400 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/25 focus:outline-none"
-                />
-              </div>
-            ) : (
-              <>
-                <div className="col-span-2">
-                  <label htmlFor="password-medico" className="block text-xs font-semibold uppercase tracking-[0.06em] text-muted mb-2">Contraseña inicial *</label>
-                  <input
-                    id="password-medico" type="password"
-                    value={form.password} onChange={(e) => actualizar('password', e.target.value)}
-                    className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink focus:border-brand-700 focus:ring-2 focus:ring-brand-700/25 focus:outline-none"
-                    required
-                  />
-                  <p className="mt-2 text-xs text-muted">Mínimo 8 caracteres, una mayúscula, un número y un carácter especial.</p>
-                </div>
-                <div className="col-span-2">
-                  <label htmlFor="cedula-medico" className="block text-xs font-semibold uppercase tracking-[0.06em] text-muted mb-2">Cédula profesional *</label>
-                  <input
-                    id="cedula-medico" type="text" placeholder="12345678"
-                    value={form.cedula} onChange={(e) => actualizar('cedula', e.target.value)}
-                    className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink tabular-nums placeholder:text-slate-400 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/25 focus:outline-none"
-                    required
-                  />
-                </div>
-                <div className="col-span-2">
-                  <label htmlFor="consultorio-medico" className="block text-xs font-semibold uppercase tracking-[0.06em] text-muted mb-2">Consultorio *</label>
-                  <input
-                    id="consultorio-medico" type="text" placeholder="5"
-                    value={form.consultorio} onChange={(e) => actualizar('consultorio', e.target.value)}
-                    className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink placeholder:text-slate-400 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/25 focus:outline-none"
-                    required
-                  />
-                </div>
-              </>
-            )}
-
-            <div className="col-span-2">
-              <label className="block text-xs font-semibold uppercase tracking-[0.06em] text-muted mb-2">Especialidades (principal + adicionales) *</label>
-              <div className="flex flex-wrap gap-2">
-                {catalogoEspecialidades.map((esp) => (
-                  <label key={esp.id} className="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm cursor-pointer transition-colors duration-150">
-                    <input
-                      type="checkbox"
-                      checked={form.especialidades.includes(esp.id)}
-                      onChange={(e) => {
-                        if (e.target.checked) actualizar('especialidades', [...form.especialidades, esp.id]);
-                        else actualizar('especialidades', form.especialidades.filter((id) => id !== esp.id));
-                      }}
-                      className="w-4 h-4 rounded border-line text-brand-700 focus:ring-2 focus:ring-brand-700/25"
-                    />
-                    <span>{esp.nombre}</span>
-                  </label>
-                ))}
-              </div>
-              {form.especialidades.length === 0 && <p className="mt-2 text-xs text-urgente">Selecciona al menos una especialidad.</p>}
-            </div>
-
-            <div className="col-span-2">
-              <div className="flex items-center justify-between mb-3">
-                <label className="block text-xs font-semibold uppercase tracking-[0.06em] text-muted">Horarios de atención</label>
-                <button type="button" onClick={agregarHorario} className="text-xs font-semibold text-brand-700 hover:text-brand-800 underline underline-offset-2">+ Agregar franja</button>
-              </div>
-              {form.horarios.length === 0 && <p className="text-xs text-muted mb-3">Sin horarios definidos aún.</p>}
-              {form.horarios.map((h, i) => (
-                <div key={i} className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_1fr_auto] gap-3 mb-3 p-3 rounded-lg bg-subtle/50">
-                  <select
-                    value={h.diaSemana} onChange={(e) => actualizarHorario(i, 'diaSemana', e.target.value)}
-                    className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-brand-700 focus:ring-2 focus:ring-brand-700/25 focus:outline-none"
-                  >
-                    <option value="">Día</option>
-                    <option value="LUNES">Lunes</option>
-                    <option value="MARTES">Martes</option>
-                    <option value="MIERCOLES">Miércoles</option>
-                    <option value="JUEVES">Jueves</option>
-                    <option value="VIERNES">Viernes</option>
-                    <option value="SABADO">Sábado</option>
-                    <option value="DOMINGO">Domingo</option>
-                  </select>
-                  <input
-                    type="time" value={h.horaInicio} onChange={(e) => actualizarHorario(i, 'horaInicio', e.target.value)}
-                    className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-brand-700 focus:ring-2 focus:ring-brand-700/25 focus:outline-none"
-                  />
-                  <input
-                    type="time" value={h.horaFin} onChange={(e) => actualizarHorario(i, 'horaFin', e.target.value)}
-                    className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-brand-700 focus:ring-2 focus:ring-brand-700/25 focus:outline-none"
-                  />
-                  <button
-                    type="button" onClick={() => quitarHorario(i)}
-                    className="text-urgente hover:text-urgente/70 text-sm font-medium"
-                  >
-                    Quitar
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="px-0 pt-4 border-t border-line flex justify-end gap-3">
-            <button
-              type="button" onClick={onCerrar}
-              className="rounded-lg border border-line bg-white px-4 py-2.5 text-sm font-semibold text-muted hover:bg-subtle hover:text-ink transition-colors duration-150"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit" disabled={cargando}
-              className="rounded-lg bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-800 active:bg-brand-900 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:ring-offset-2 disabled:opacity-60"
-            >
-              {cargando ? 'Guardando...' : editando ? 'Actualizar' : 'Crear médico'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
+        {errorGeneral && <Alerta tipo="error" titulo="No se pudo guardar">{errorGeneral}</Alerta>}
+      </form>
+    </Modal>
+  )
 }

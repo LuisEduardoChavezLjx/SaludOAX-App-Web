@@ -1,8 +1,30 @@
 import { useState, useEffect } from 'react'
+import { Calendar, FileText, Heart, Phone, Save, Stethoscope, User } from 'lucide-react'
 import { crearPerfilPaciente, obtenerMiPerfil, actualizarPerfilPaciente, obtenerUltimosVitales } from '../api/pacienteService'
 import { useAuth } from '../context/AuthContext'
 import Layout from '../components/Layout'
-import { Heart, Weight, AlertCircle, CheckCircle2, FileText, User, Calendar, Stethoscope } from 'lucide-react'
+import Boton from '../components/Boton'
+import Alerta from '../components/Alerta'
+import CampoTexto from '../components/CampoTexto'
+import CampoSeleccion from '../components/CampoSeleccion'
+import LoadingSpinner from '../components/LoadingSpinner'
+import { fechaLocalISO } from '../utilidades/fechas'
+
+const OPCIONES_SEXO = [
+  { valor: 'FEMENINO', texto: 'Femenino' },
+  { valor: 'MASCULINO', texto: 'Masculino' },
+  { valor: 'OTRO', texto: 'Otro' },
+]
+
+function guardarNombreLocal(nombre) {
+  try {
+    const guardado = JSON.parse(localStorage.getItem('saludoax_user') || '{}')
+    guardado.nombre = nombre
+    localStorage.setItem('saludoax_user', JSON.stringify(guardado))
+  } catch {
+    return
+  }
+}
 
 export default function RegistroSalud() {
   const { updateUser } = useAuth()
@@ -11,9 +33,6 @@ export default function RegistroSalud() {
     telefono: '',
     fechaNacimiento: '',
     sexo: '',
-    pesoKg: '',
-    presionSistolica: '',
-    presionDiastolica: '',
     contextoSalud: '',
   })
   const [ultimosVitales, setUltimosVitales] = useState(null)
@@ -42,33 +61,29 @@ export default function RegistroSalud() {
             telefono: perfil.telefono || '',
             fechaNacimiento: perfil.fechaNacimiento || '',
             sexo: perfil.sexo || '',
-            pesoKg: perfil.pesoKg != null ? String(perfil.pesoKg) : '',
-            presionSistolica: perfil.presionSistolica != null ? String(perfil.presionSistolica) : '',
-            presionDiastolica: perfil.presionDiastolica != null ? String(perfil.presionDiastolica) : '',
             contextoSalud: perfil.contextoSalud || '',
           })
         })
         .catch(() => setEditando(false)),
       obtenerUltimosVitales()
         .then(setUltimosVitales)
-        .catch(() => {}),
+        .catch(() => setUltimosVitales(null)),
     ]).finally(() => setLoading(false))
   }, [])
 
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value })
-    if (errors[e.target.name]) setErrors((e) => ({ ...e, [e.target.name]: '' }))
+  const cambiar = (name, value) => {
+    setForm((f) => ({ ...f, [name]: value }))
+    setErrors((er) => ({ ...er, [name]: '' }))
   }
 
   const validate = () => {
     const newErrors = {}
-    if (!form.nombre.trim()) newErrors.nombre = 'El nombre es obligatorio'
-    if (form.contextoSalud.length > 500) newErrors.contextoSalud = 'Máximo 500 caracteres'
-
-    if (form.fechaNacimiento && new Date(form.fechaNacimiento) >= new Date()) {
-      newErrors.fechaNacimiento = 'La fecha de nacimiento debe ser anterior a hoy'
+    if (!form.nombre.trim()) newErrors.nombre = 'Escriba su nombre completo.'
+    if (form.contextoSalud.length > 500) newErrors.contextoSalud = 'Máximo 500 caracteres.'
+    if (form.telefono && !/^[0-9 +()-]{7,20}$/.test(form.telefono)) newErrors.telefono = 'Escriba un teléfono válido, solo números.'
+    if (form.fechaNacimiento && form.fechaNacimiento >= fechaLocalISO()) {
+      newErrors.fechaNacimiento = 'La fecha de nacimiento debe ser anterior a hoy.'
     }
-
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
   }
@@ -91,20 +106,15 @@ export default function RegistroSalud() {
         presionDiastolica: vitalesPerfil.presionDiastolica,
         contextoSalud: form.contextoSalud,
       }
-
       if (editando && perfilId) {
         await actualizarPerfilPaciente(perfilId, payload)
-        const stored = JSON.parse(localStorage.getItem('saludoax_user') || '{}')
-        stored.nombre = payload.nombre
-        localStorage.setItem('saludoax_user', JSON.stringify(stored))
-        updateUser({ nombre: payload.nombre })
       } else {
-        await crearPerfilPaciente(payload)
-        const stored = JSON.parse(localStorage.getItem('saludoax_user') || '{}')
-        stored.nombre = payload.nombre
-        localStorage.setItem('saludoax_user', JSON.stringify(stored))
-        updateUser({ nombre: payload.nombre })
+        const creado = await crearPerfilPaciente(payload)
+        setEditando(true)
+        setPerfilId(creado?.id ?? null)
       }
+      guardarNombreLocal(payload.nombre)
+      updateUser({ nombre: payload.nombre })
       setSuccess(true)
     } catch (err) {
       setServerError(err.response?.data?.mensaje || 'No se pudo guardar la información.')
@@ -116,147 +126,88 @@ export default function RegistroSalud() {
   const vitalesDisponibles = ultimosVitales && ultimosVitales.pesoKg != null
 
   return (
-    <Layout title={editando ? 'Editar datos de salud' : 'Datos de salud'} subtitle="Información necesaria para la estimación de tu consulta">
-      {loading && (
-        <div className="card text-center py-12">
-          <p className="text-muted">Cargando...</p>
-        </div>
-      )}
+    <Layout title={editando ? 'Mis datos de salud' : 'Datos de salud'} subtitle="Información que ayuda a estimar su consulta">
+      {loading ? <LoadingSpinner /> : (
+        <form onSubmit={handleSubmit} noValidate className="space-y-6">
+          {serverError && <Alerta tipo="error" titulo="No se pudo guardar">{serverError}</Alerta>}
+          {success && <Alerta tipo="exito" titulo="Información guardada correctamente." />}
 
-      {!loading && (
-        <form onSubmit={handleSubmit} noValidate>
-          <div className="card space-y-8">
-            {serverError && (
-              <div className="flex items-center gap-3 rounded-xl border border-urgente/30 bg-urgente/5 px-4 py-3 text-sm text-urgente">
-                <AlertCircle className="w-5 h-5 shrink-0" />
-                {serverError}
+          <section className="tarjeta space-y-5">
+            <h2 className="flex items-center gap-2 text-xl font-bold">
+              <User className="h-6 w-6 text-texto-suave" aria-hidden="true" />
+              Datos personales
+            </h2>
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              <CampoTexto id="nombre" name="nombre" etiqueta="Nombre completo" autoComplete="name" className="md:col-span-2"
+                          value={form.nombre} onChange={(e) => cambiar('nombre', e.target.value)} error={errors.nombre} />
+              <CampoTexto id="telefono" name="telefono" etiqueta="Teléfono" opcional type="tel" inputMode="tel" autoComplete="tel"
+                          icono={Phone} value={form.telefono} onChange={(e) => cambiar('telefono', e.target.value)} error={errors.telefono} />
+              <CampoTexto id="fechaNacimiento" name="fechaNacimiento" etiqueta="Fecha de nacimiento" opcional type="date"
+                          autoComplete="bday" icono={Calendar} max={fechaLocalISO()} value={form.fechaNacimiento}
+                          onChange={(e) => cambiar('fechaNacimiento', e.target.value)} error={errors.fechaNacimiento} />
+              <CampoSeleccion id="sexo" name="sexo" etiqueta="Sexo" instruccion="Seleccione una opción"
+                              opciones={OPCIONES_SEXO} valor={form.sexo} onCambio={(v) => cambiar('sexo', v)} />
+            </div>
+          </section>
+
+          <section className="tarjeta">
+            <h2 className="flex items-center gap-2 text-xl font-bold">
+              <Heart className="h-6 w-6 text-texto-suave" aria-hidden="true" />
+              Signos vitales de su última consulta
+            </h2>
+            {!vitalesDisponibles ? (
+              <p className="mt-4 rounded-xl border-2 border-dashed border-borde bg-superficie-alterna px-4 py-6 text-center text-base">
+                Aún no hay registros. Se capturan durante su consulta.
+              </p>
+            ) : (
+              <div className="mt-4 space-y-3">
+                <p className="flex items-center gap-2 text-base">
+                  <Calendar className="h-5 w-5 shrink-0 text-texto-suave" aria-hidden="true" />
+                  Registrados el {new Date(ultimosVitales.fechaCita).toLocaleDateString('es-MX', {
+                    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
+                  })}
+                </p>
+                {ultimosVitales.medicoNombre && (
+                  <p className="flex items-center gap-2 text-base">
+                    <Stethoscope className="h-5 w-5 shrink-0 text-texto-suave" aria-hidden="true" />
+                    Le atendió <span className="font-bold">{ultimosVitales.medicoNombre}</span>
+                  </p>
+                )}
+                <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="rounded-xl bg-superficie-alterna px-4 py-3">
+                    <dt className="text-base font-bold text-texto-suave">Peso</dt>
+                    <dd className="text-2xl font-bold tabular-nums">{ultimosVitales.pesoKg} kg</dd>
+                  </div>
+                  <div className="rounded-xl bg-superficie-alterna px-4 py-3">
+                    <dt className="text-base font-bold text-texto-suave">Presión sistólica</dt>
+                    <dd className="text-2xl font-bold tabular-nums">{ultimosVitales.presionSistolica} mmHg</dd>
+                  </div>
+                  <div className="rounded-xl bg-superficie-alterna px-4 py-3">
+                    <dt className="text-base font-bold text-texto-suave">Presión diastólica</dt>
+                    <dd className="text-2xl font-bold tabular-nums">{ultimosVitales.presionDiastolica} mmHg</dd>
+                  </div>
+                </dl>
               </div>
             )}
+          </section>
 
-            {success && (
-              <div className="flex items-center gap-3 rounded-xl border border-leve/30 bg-leve/5 px-4 py-3 text-sm text-leve">
-                <CheckCircle2 className="w-5 h-5 shrink-0" />
-                Información guardada correctamente.
-              </div>
-            )}
-
-            <div>
-              <div className="flex items-center gap-2 mb-4">
-                <User className="w-4 h-4 text-muted" />
-                <h2 className="text-sm font-semibold uppercase tracking-[0.06em] text-muted">Datos personales</h2>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
-                <div className="md:col-span-2">
-                  <label htmlFor="nombre" className="label">Nombre completo</label>
-                  <input id="nombre" name="nombre" value={form.nombre} onChange={handleChange} className="input-field" />
-                  {errors.nombre && <p className="mt-1.5 text-xs font-semibold text-urgente">{errors.nombre}</p>}
-                </div>
-                <div>
-                  <label htmlFor="telefono" className="label">Teléfono</label>
-                  <input id="telefono" name="telefono" value={form.telefono} onChange={handleChange} className="input-field" />
-                </div>
-                <div>
-                  <label htmlFor="fechaNacimiento" className="label">Fecha de nacimiento</label>
-                  <input id="fechaNacimiento" name="fechaNacimiento" type="date" value={form.fechaNacimiento} onChange={handleChange} className="input-field" />
-                  {errors.fechaNacimiento && <p className="mt-1.5 text-xs font-semibold text-urgente">{errors.fechaNacimiento}</p>}
-                </div>
-                <div>
-                  <label htmlFor="sexo" className="label">Sexo</label>
-                  <select id="sexo" name="sexo" value={form.sexo} onChange={handleChange} className="input-field">
-                    <option value="">Sin especificar</option>
-                    <option value="MASCULINO">Masculino</option>
-                    <option value="FEMENINO">Femenino</option>
-                    <option value="OTRO">Otro</option>
-                  </select>
-                </div>
-              </div>
+          <section className="tarjeta">
+            <h2 className="flex items-center gap-2 text-xl font-bold">
+              <FileText className="h-6 w-6 text-texto-suave" aria-hidden="true" />
+              Antecedentes y notas
+            </h2>
+            <div className="mt-4">
+              <CampoTexto id="contextoSalud" name="contextoSalud" etiqueta="Enfermedades, alergias o notas" opcional
+                          como="textarea" rows={4} maxLength={500} claseCampo="resize-none"
+                          value={form.contextoSalud} onChange={(e) => cambiar('contextoSalud', e.target.value)}
+                          placeholder="Por ejemplo: diabetes, alergia a la penicilina" error={errors.contextoSalud} />
+              <p className="mt-1 text-right text-sm text-texto-suave">{form.contextoSalud.length}/500</p>
             </div>
+          </section>
 
-            <hr className="border-line" />
-
-            <div>
-              <div className="flex items-center gap-2 mb-4">
-                <Heart className="w-4 h-4 text-muted" />
-                <h2 className="text-sm font-semibold uppercase tracking-[0.06em] text-muted">Signos vitales — última consulta</h2>
-              </div>
-
-              {!vitalesDisponibles && (
-                <div className="rounded-xl border border-dashed border-line bg-subtle/50 px-5 py-8 text-center">
-                  <p className="text-sm text-muted">Aún no hay registros de consultas anteriores.</p>
-                  <p className="text-xs text-muted/60 mt-1">Los signos vitales se capturarán durante tu primera consulta.</p>
-                </div>
-              )}
-
-              {vitalesDisponibles && (
-                <div className="rounded-xl border border-line divide-y divide-line overflow-hidden">
-                  <div className="flex items-center gap-3 px-4 py-3">
-                    <Calendar className="w-4 h-4 text-muted shrink-0" />
-                    <span className="text-sm text-muted">
-                      Registrados el {new Date(ultimosVitales.fechaCita).toLocaleDateString('es-MX', {
-                        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-                        hour: '2-digit', minute: '2-digit',
-                      })}
-                    </span>
-                  </div>
-                  {ultimosVitales.medicoNombre && (
-                    <div className="flex items-center gap-3 px-4 py-3">
-                      <Stethoscope className="w-4 h-4 text-muted shrink-0" />
-                      <span className="text-sm text-muted">Atendido por <span className="font-semibold text-ink">{ultimosVitales.medicoNombre}</span></span>
-                    </div>
-                  )}
-                  <div className="grid grid-cols-3 divide-x divide-line">
-                    <div className="px-4 py-4 text-center">
-                      <div className="flex items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-muted mb-1">
-                        <Weight className="w-3.5 h-3.5" />
-                        Peso
-                      </div>
-                      <p className="text-lg font-bold tabular-nums">{ultimosVitales.pesoKg} <span className="text-sm font-normal text-muted">kg</span></p>
-                    </div>
-                    <div className="px-4 py-4 text-center">
-                      <p className="text-xs font-semibold uppercase tracking-[0.06em] text-muted mb-1">Sistólica</p>
-                      <p className="text-lg font-bold tabular-nums">{ultimosVitales.presionSistolica} <span className="text-sm font-normal text-muted">mmHg</span></p>
-                    </div>
-                    <div className="px-4 py-4 text-center">
-                      <p className="text-xs font-semibold uppercase tracking-[0.06em] text-muted mb-1">Diastólica</p>
-                      <p className="text-lg font-bold tabular-nums">{ultimosVitales.presionDiastolica} <span className="text-sm font-normal text-muted">mmHg</span></p>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <hr className="border-line" />
-
-            <div>
-              <div className="flex items-center gap-2 mb-4">
-                <FileText className="w-4 h-4 text-muted" />
-                <h2 className="text-sm font-semibold uppercase tracking-[0.06em] text-muted">Contexto de salud</h2>
-              </div>
-              <div>
-                <label htmlFor="contextoSalud" className="label">Motivo de consulta / notas adicionales</label>
-                <textarea
-                  id="contextoSalud"
-                  name="contextoSalud"
-                  value={form.contextoSalud}
-                  onChange={handleChange}
-                  maxLength={500}
-                  rows={4}
-                  className="input-field resize-none"
-                  placeholder="Describe brevemente el motivo de tu consulta, síntomas o cualquier información relevante..."
-                />
-                <div className="mt-1.5 flex items-center justify-between">
-                  {errors.contextoSalud && <p className="text-xs font-semibold text-urgente">{errors.contextoSalud}</p>}
-                  <p className="text-xs text-muted/60 ml-auto">{form.contextoSalud.length}/500</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-6 flex items-center gap-3">
-            <button type="submit" disabled={submitting} className="btn-primary inline-flex items-center justify-center gap-2">
-              {submitting ? 'Guardando...' : (editando ? 'Actualizar datos' : 'Guardar datos')}
-            </button>
-          </div>
+          <Boton type="submit" icono={Save} cargando={submitting} textoCargando="Guardando…" ancho="movil">
+            Guardar datos
+          </Boton>
         </form>
       )}
     </Layout>

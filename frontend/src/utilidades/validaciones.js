@@ -7,14 +7,14 @@ export function validarFormularioAcceso({ email, contrasena }) {
   if (!email || !email.trim()) {
     errores.email = 'El correo es obligatorio.';
   } else if (!REGEX_EMAIL.test(email.trim())) {
-    errores.email = 'Correo invalido. Ejemplo: nombre@correo.com';
+    errores.email = 'Correo inválido. Ejemplo: nombre@correo.com';
   }
 
   if (!contrasena || !contrasena.trim()) {
-    errores.contrasena = 'La contrasena es obligatoria.';
+    errores.contrasena = 'La contraseña es obligatoria.';
   } else if (!REGEX_PASSWORD_SEGURA.test(contrasena)) {
     errores.contrasena =
-      'Debe tener minimo 8 caracteres, una mayuscula, un numero y un caracter especial.';
+      'Debe tener mínimo 8 caracteres, una mayúscula, un número y un carácter especial.';
   }
 
   return errores;

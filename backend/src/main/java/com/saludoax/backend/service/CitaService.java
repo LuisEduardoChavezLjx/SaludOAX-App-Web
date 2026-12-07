@@ -327,6 +327,8 @@ public class CitaService {
             dto.setOrigen(e.getOrigen().name());
             dto.setConfirmada(e.getConfirmada());
         }
+        dto.setMedicoNombre(c.getMedico().getNombre());
+        dto.setEspecialidad(c.getMedico().getEspecialidad());
         dto.setMotivoCancelacion(c.getMotivoCancelacion());
         dto.setCanceladaEn(c.getCanceladaEn());
         return dto;

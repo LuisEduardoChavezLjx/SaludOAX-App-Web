@@ -11,17 +11,17 @@ describe('validarFormularioAcceso', () => {
   it('exige correo y contrasena', () => {
     const errores = validarFormularioAcceso({ email: '', contrasena: '' })
     expect(errores.email).toBe('El correo es obligatorio.')
-    expect(errores.contrasena).toBe('La contrasena es obligatoria.')
+    expect(errores.contrasena).toBe('La contraseña es obligatoria.')
   })
 
   it('rechaza correo con formato invalido', () => {
     expect(validarFormularioAcceso({ email: 'correo-sin-arroba', contrasena: 'Clave123!' }).email)
-      .toMatch(/Correo invalido/)
+      .toMatch(/Correo inválido/)
   })
 
   it('rechaza contrasena debil', () => {
     expect(validarFormularioAcceso({ email: 'a@b.com', contrasena: 'clave123' }).contrasena)
-      .toMatch(/minimo 8 caracteres/)
+      .toMatch(/mínimo 8 caracteres/)
   })
 
   it('acepta datos validos', () => {

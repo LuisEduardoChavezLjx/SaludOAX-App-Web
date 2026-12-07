@@ -45,6 +45,8 @@ public class CitaDTO {
     private Boolean confirmada;
     private String motivoCancelacion;
     private LocalDateTime canceladaEn;
+    private String medicoNombre;
+    private String especialidad;
 
     public CitaDTO() {}
 
@@ -116,4 +118,10 @@ public class CitaDTO {
 
     public LocalDateTime getCanceladaEn() { return canceladaEn; }
     public void setCanceladaEn(LocalDateTime canceladaEn) { this.canceladaEn = canceladaEn; }
+
+    public String getMedicoNombre() { return medicoNombre; }
+    public void setMedicoNombre(String medicoNombre) { this.medicoNombre = medicoNombre; }
+
+    public String getEspecialidad() { return especialidad; }
+    public void setEspecialidad(String especialidad) { this.especialidad = especialidad; }
 }

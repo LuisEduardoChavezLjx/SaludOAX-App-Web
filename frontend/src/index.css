@@ -62,21 +62,6 @@
   --color-triaje-verde-texto: #FFFFFF;
   --color-triaje-azul: #0D47A1;
   --color-triaje-azul-texto: #FFFFFF;
-
-  --color-brand-900: var(--color-primario-oscuro);
-  --color-brand-800: var(--color-primario-oscuro);
-  --color-brand-700: var(--color-primario);
-  --color-brand-600: var(--color-primario);
-  --color-brand-50: var(--color-primario-suave);
-  --color-ink: var(--color-texto);
-  --color-muted: var(--color-texto-suave);
-  --color-line: var(--color-borde);
-  --color-canvas: var(--color-fondo);
-  --color-surface: var(--color-superficie);
-  --color-subtle: var(--color-superficie-alterna);
-  --color-leve: var(--color-exito);
-  --color-moderada: var(--color-advertencia);
-  --color-urgente: var(--color-peligro);
 }
 
 * {
@@ -138,38 +123,72 @@ input, select, textarea, button {
 }
 
 @layer components {
-  .btn-primary {
-    @apply inline-flex min-h-tactil w-full items-center justify-center gap-2 rounded-lg bg-primario px-5 py-2 text-base font-bold text-white hover:bg-primario-oscuro disabled:cursor-not-allowed disabled:opacity-60;
-  }
-
-  .btn-secondary {
-    @apply inline-flex min-h-tactil items-center justify-center gap-2 rounded-lg border-2 border-primario bg-superficie px-4 py-2 text-base font-bold text-primario hover:bg-primario-suave;
-  }
-
-  .btn-danger {
-    @apply inline-flex min-h-tactil items-center justify-center gap-2 rounded-lg bg-peligro px-4 py-2 text-base font-bold text-white hover:bg-peligro-oscuro;
-  }
-
-  .input-field {
-    @apply block min-h-tactil w-full rounded-lg border-2 border-borde-control bg-superficie px-3 py-2 text-base text-texto placeholder:text-texto-suave disabled:cursor-not-allowed disabled:bg-superficie-alterna;
-  }
-
-  .label {
-    @apply mb-1.5 block text-base font-bold text-texto;
-  }
-
-  .card {
-    @apply rounded-2xl border border-borde bg-superficie p-4 sm:p-6 md:p-8;
-  }
-
-  .badge {
-    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold;
+  .tarjeta {
+    @apply rounded-2xl border border-borde bg-superficie p-4 sm:p-6;
   }
 }
 
-@layer utilities {
-  .scrollbar-thin {
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-borde) transparent;
+@media (max-width: 767.98px) {
+  .tabla-responsiva thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .tabla-responsiva {
+    min-width: 0 !important;
+  }
+
+  .tabla-responsiva,
+  .tabla-responsiva tbody,
+  .tabla-responsiva tr,
+  .tabla-responsiva td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .tabla-responsiva tr {
+    margin-bottom: 0.75rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--color-borde);
+    border-radius: 1rem;
+    background-color: var(--color-superficie);
+  }
+
+  .tabla-responsiva td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+    padding: 0.5rem 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .tabla-responsiva td + td {
+    border-top: 1px solid var(--color-superficie-alterna);
+  }
+
+  .tabla-responsiva td::before {
+    content: attr(data-etiqueta);
+    font-weight: 700;
+    color: var(--color-texto-suave);
+  }
+
+  .tabla-responsiva td[data-acciones] {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    padding-top: 0.75rem;
+  }
+
+  .tabla-responsiva td[data-acciones]::before {
+    content: none;
   }
 }

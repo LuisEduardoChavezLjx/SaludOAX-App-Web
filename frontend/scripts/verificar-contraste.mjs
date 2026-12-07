@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { TODAS_LAS_PALETAS_ESPECIALIDAD } from '../src/utilidades/paletaEspecialidades.js'
 
 const AA_TEXTO = 4.5
 const AA_GRANDE_O_INTERFAZ = 3
@@ -64,17 +65,8 @@ export function contraste(hexA, hexB) {
   return (a + 0.05) / (b + 0.05)
 }
 
-async function parejasAdicionales() {
-  const adicionales = []
-  try {
-    const { TODAS_LAS_PALETAS_ESPECIALIDAD } = await import('../src/utilidades/paletaEspecialidades.js')
-    for (const p of TODAS_LAS_PALETAS_ESPECIALIDAD) {
-      adicionales.push([`especialidad ${p.nombre}`, p.texto, p.fondo, AA_TEXTO])
-    }
-  } catch (error) {
-    if (error.code !== 'ERR_MODULE_NOT_FOUND') throw error
-  }
-  return adicionales
+function parejasAdicionales() {
+  return TODAS_LAS_PALETAS_ESPECIALIDAD.map((p) => [`especialidad ${p.nombre}`, p.texto, p.fondo, AA_TEXTO])
 }
 
 const filas = []
@@ -86,7 +78,7 @@ for (const [texto, fondo, minimo] of PAREJAS_TOKENS) {
   const razon = contraste(tokens[texto], tokens[fondo])
   filas.push({ pareja: `${texto} / ${fondo}`, razon, minimo, ok: razon >= minimo })
 }
-for (const [nombre, texto, fondo, minimo] of await parejasAdicionales()) {
+for (const [nombre, texto, fondo, minimo] of parejasAdicionales()) {
   const razon = contraste(texto, fondo)
   filas.push({ pareja: nombre, razon, minimo, ok: razon >= minimo })
 }

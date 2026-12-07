@@ -1,60 +1,50 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import ContenedorDesplazable from './ContenedorDesplazable'
 
 export default function Pagination({ page, totalPages, totalElements, size = 10, pageLabel = 'Mostrando', onPageChange }) {
   if (!totalPages || totalPages <= 1) return null
 
   const desde = page * size + 1
   const hasta = Math.min((page + 1) * size, totalElements)
+  const claseBase = 'inline-flex min-h-tactil min-w-tactil shrink-0 items-center justify-center gap-1 rounded-lg border-2 px-3 text-base font-bold'
+  const claseNormal = 'border-borde-control bg-superficie text-texto hover:bg-superficie-alterna'
+  const claseDeshabilitado = 'border-dashed border-borde-control bg-superficie-alterna text-texto-suave cursor-not-allowed'
 
   return (
-      <div className="px-6 py-4 border-t border-line flex flex-wrap items-center justify-between gap-4">
-        <p className="text-sm text-muted">
-          {pageLabel} <span className="font-semibold text-ink tabular-nums">{desde}–{hasta}</span> de{' '}
-          <span className="font-semibold text-ink tabular-nums">{totalElements}</span>
-        </p>
-
-        <nav className="flex items-center gap-1" aria-label="Paginación">
-          <button
-              type="button"
-              onClick={() => onPageChange(page - 1)}
-              disabled={page === 0}
-              className="w-9 h-9 flex items-center justify-center rounded-lg border border-line bg-white text-muted hover:bg-subtle hover:text-ink transition-colors duration-150 disabled:bg-subtle disabled:text-slate-400 disabled:cursor-not-allowed"
-              aria-label="Página anterior"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-
-          {generarPaginas(page, totalPages).map((p, i) =>
+    <div className="flex flex-col gap-3 border-t border-borde px-4 py-4 sm:px-6">
+      <p className="text-base text-texto-suave">
+        {pageLabel} <span className="font-bold text-texto tabular-nums">{desde}–{hasta}</span> de{' '}
+        <span className="font-bold text-texto tabular-nums">{totalElements}</span>
+      </p>
+      <nav aria-label="Paginación">
+        <ContenedorDesplazable>
+          <div className="flex w-max items-center gap-2 py-1">
+            <button type="button" onClick={() => onPageChange(page - 1)} disabled={page === 0}
+                    className={`${claseBase} ${page === 0 ? claseDeshabilitado : claseNormal}`}>
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+              Anterior
+            </button>
+            {generarPaginas(page, totalPages).map((p, i) =>
               p === '...' ? (
-                  <span key={`e${i}`} className="w-9 h-9 flex items-center justify-center text-sm text-muted">…</span>
+                <span key={`e${i}`} className="px-1 text-base text-texto-suave" aria-hidden="true">…</span>
               ) : (
-                  <button
-                      key={p}
-                      type="button"
-                      onClick={() => onPageChange(p)}
-                      aria-current={p === page ? 'page' : undefined}
-                      className={`w-9 h-9 rounded-lg text-sm font-semibold tabular-nums transition-colors duration-150 ${
-                          p === page
-                              ? 'bg-brand-700 text-white'
-                              : 'border border-line bg-white text-muted hover:bg-subtle hover:text-ink'
-                      }`}
-                  >
-                    {p + 1}
-                  </button>
+                <button key={p} type="button" onClick={() => onPageChange(p)}
+                        aria-current={p === page ? 'page' : undefined}
+                        aria-label={`Página ${p + 1}`}
+                        className={`${claseBase} tabular-nums ${p === page ? 'border-primario bg-primario text-white' : claseNormal}`}>
+                  {p + 1}
+                </button>
               )
-          )}
-
-          <button
-              type="button"
-              onClick={() => onPageChange(page + 1)}
-              disabled={page + 1 >= totalPages}
-              className="w-9 h-9 flex items-center justify-center rounded-lg border border-line bg-white text-muted hover:bg-subtle hover:text-ink transition-colors duration-150 disabled:bg-subtle disabled:text-slate-400 disabled:cursor-not-allowed"
-              aria-label="Página siguiente"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
-        </nav>
-      </div>
+            )}
+            <button type="button" onClick={() => onPageChange(page + 1)} disabled={page + 1 >= totalPages}
+                    className={`${claseBase} ${page + 1 >= totalPages ? claseDeshabilitado : claseNormal}`}>
+              Siguiente
+              <ChevronRight className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+        </ContenedorDesplazable>
+      </nav>
+    </div>
   )
 }
 

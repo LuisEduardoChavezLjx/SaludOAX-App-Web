@@ -8,9 +8,9 @@ export async function login(email, password) {
     return data
   } catch (error) {
     if (!error.response) {
-      throw new Error('No se pudo conectar con el servidor. Revisa tu conexion.')
+      throw new Error('No se pudo conectar con el servidor. Revise su conexión.')
     }
-    throw new Error(error.response.data?.mensaje || 'Correo o contrasena incorrectos.')
+    throw new Error(error.response.data?.mensaje || 'Correo o contraseña incorrectos.')
   }
 }
 

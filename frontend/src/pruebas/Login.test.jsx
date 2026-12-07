@@ -31,9 +31,9 @@ describe('formulario de inicio de sesion', () => {
 
   it('muestra errores de campos vacios sin llamar a la API', async () => {
     renderizar()
-    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
     expect(screen.getByText('El correo es obligatorio.')).toBeInTheDocument()
-    expect(screen.getByText('La contrasena es obligatoria.')).toBeInTheDocument()
+    expect(screen.getByText('La contraseña es obligatoria.')).toBeInTheDocument()
     expect(authService.login).not.toHaveBeenCalled()
   })
 
@@ -41,8 +41,8 @@ describe('formulario de inicio de sesion', () => {
     renderizar()
     await userEvent.type(screen.getByLabelText('Correo electrónico'), 'sin-arroba')
     await userEvent.type(screen.getByLabelText('Contraseña'), 'Paciente123!')
-    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
-    expect(screen.getByText(/Correo invalido/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
+    expect(screen.getByText(/Correo inválido/)).toBeInTheDocument()
     expect(authService.login).not.toHaveBeenCalled()
   })
 
@@ -51,7 +51,7 @@ describe('formulario de inicio de sesion', () => {
     renderizar()
     await userEvent.type(screen.getByLabelText('Correo electrónico'), '  paciente1@correo.com ')
     await userEvent.type(screen.getByLabelText('Contraseña'), 'Paciente123!')
-    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
     expect(authService.login).toHaveBeenCalledWith('paciente1@correo.com', 'Paciente123!')
   })
 
@@ -60,7 +60,7 @@ describe('formulario de inicio de sesion', () => {
     renderizar()
     await userEvent.type(screen.getByLabelText('Correo electrónico'), 'paciente10@correo.com')
     await userEvent.type(screen.getByLabelText('Contraseña'), 'Paciente123!')
-    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Cuenta desactivada')
   })
 })
